@@ -4393,7 +4393,8 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-go
 
 // --- share with pilot team
 function renderShare() {
-  const url = location.origin + '/';
+  // MDO app = this page's folder (GitHub Pages: /nsl-pilot/; server: / with the dashboard at /admin/)
+  const url = location.origin + location.pathname.replace(/admin\/(index\.html)?$/, '').replace(/index\.html$/, '');
   $('#sh-url').value = url;
   try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#sh-qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); SU.qr = q; } catch { $('#sh-qr').textContent = 'QR unavailable'; }
   const local = /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(location.hostname) || location.protocol === 'file:';
