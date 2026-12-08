@@ -137,10 +137,22 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 .cta-bar .up-btn{margin-top:8px;background:#fff;min-height:50px;font-size:16px}
 .cam.uploading .cam-ctrl,.cam.uploading #cam-flip,.cam.uploading #guide-tog,.cam.uploading .guide,.cam.uploading .tilt{display:none!important}
 .cam.uploading .stage{bottom:0;right:0}
-.up-panel{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:rgba(20,20,20,.88);color:#fff;border-radius:16px;padding:16px;display:grid;gap:8px}
+.up-panel{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 20px));max-height:72vh;overflow-y:auto;background:rgba(20,20,20,.92);color:#fff;border-radius:16px;padding:14px 16px;display:grid;gap:8px}
+@media (orientation:landscape) and (min-width:700px){.up-panel{left:auto;right:12px;top:12px;bottom:12px;transform:none;width:380px;max-height:none;align-content:start}.cam.uploading .stage{right:400px}}
 .up-panel p{margin:0;font-size:14px;opacity:.9}
 .up-row{display:flex;gap:8px;flex-wrap:wrap}.up-row .btn{flex:1;min-width:150px}
 .btn.ghost.light{color:#fff;border-color:rgba(255,255,255,.5)}
+.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up-grid label,.up-sub,.up-tk{font-size:13px;font-weight:600;margin:0;color:#fff}
+.up-grid select{margin-top:4px;min-height:42px;padding:8px 10px;font-size:15px}
+.up-packs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.up-pk{flex:none;width:84px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:4px;font:inherit;font-size:11px;line-height:1.2;cursor:pointer;scroll-snap-align:start;display:grid;gap:3px;justify-items:center;text-align:center}
+.up-pk img{width:100%;height:64px;object-fit:contain}
+.up-pk .none{height:64px;width:100%;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.4);border-radius:6px;font-size:11px}
+.up-pk[aria-checked=true]{border-color:#ff5a63;background:rgba(255,90,99,.18)}
+.up-tk{display:flex;gap:8px;align-items:center}.up-tk input{width:20px;height:20px;min-height:0}
+.up-tk small{font-weight:400;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (orientation:portrait){.cam.uploading .stage{top:calc(44px + env(safe-area-inset-top));bottom:calc(50vh + 8px)}.up-panel{max-height:50vh;bottom:calc(6px + env(safe-area-inset-bottom))}}
 
 </style>
 <style id="css-admin" media="not all">
@@ -433,6 +445,13 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
   <div class="up-panel" id="up-panel" hidden>
     <b>Add the brand jacket to this video</b>
     <p id="up-info"></p>
+    <div class="up-grid">
+      <label>1. Brand jacket language<select id="up-lang"></select></label>
+      <label>2. Crop<select id="up-crop"></select></label>
+    </div>
+    <div class="up-sub">3. Seed packet</div>
+    <div class="up-packs" id="up-packs" role="radiogroup" aria-label="Seed packet"></div>
+    <label class="up-tk"><input type="checkbox" id="up-tk"> 4. Farmer details strip <small id="up-tk-txt"></small></label>
     <div class="up-row"><button class="btn primary" id="up-go" type="button">Add brand jacket</button><button class="btn ghost light" id="up-other" type="button">Choose another video</button></div>
   </div>
   <div class="busy" id="busy" hidden><div class="spin"></div><b id="busy-msg">Adding brand outro…</b></div>
@@ -3851,7 +3870,7 @@ function resetCamUi() {
 // The MDO picks a video from the phone; it is played through the same compositor (jacket, packet, ticker)
 // and re-recorded with the brand outro, so the result is identical to a live recording.
 const upVideo = document.createElement('video'); upVideo.playsInline = true; upVideo.setAttribute('playsinline', ''); upVideo.preload = 'auto';
-$('#btn-upload').addEventListener('click', () => { if (!setupError()) $('#file-vid').click(); });
+$('#btn-upload').addEventListener('click', () => $('#file-vid').click());
 $('#up-other').addEventListener('click', () => $('#file-vid').click());
 $('#up-go').addEventListener('click', startUpload);
 $('#file-vid').addEventListener('change', async (e) => {
@@ -3864,19 +3883,43 @@ $('#file-vid').addEventListener('change', async (e) => {
   } catch (err) { $('#setup-err').textContent = err.message; if (!$('#scr-cam').hidden) { resetCamUi(); closeCamera(); } return; }
   const vw = upVideo.videoWidth, vh = upVideo.videoHeight, dur = upVideo.duration;
   if (!vw || !vh) { $('#setup-err').textContent = 'This file has no picture. Choose a video.'; return; }
-  const want = vw >= vh ? 'landscape' : 'portrait'; let note = '';
-  if (want !== S.orientation) {
-    if (S.boot.jackets[S.language]?.[want]) { S.orientation = want; renderSetup(); note = `Format set to ${want === 'landscape' ? '16:9 landscape' : '9:16 portrait'} to match the video. `; }
-    else note = `This is a ${want} video but the ${S.language} jacket exists only in ${S.orientation}, so the picture will be cropped. `;
-  }
+  // match the video's shape; prefer a language that has a jacket in that shape
+  const want = vw >= vh ? 'landscape' : 'portrait', has = (l, o) => !!S.boot.jackets[l]?.[o];
+  let note = '';
+  if (S.boot.languages.some((l) => has(l, want))) { S.orientation = want; if (!has(S.language, want)) S.language = null; }
+  else note = `No brand jacket exists yet for ${want} videos, so a ${S.orientation} jacket is used and the picture is cropped. `;
+  E.upNote = note;
   const secs = Number.isFinite(dur) ? Math.round(dur) : null;
-  $('#up-info').textContent = `${secs != null ? secs + '-second video. ' : ''}${note}${secs != null && secs > MAX_SECS ? `Only the first ${Math.round(MAX_SECS / 60)} minutes will be used. ` : ''}It takes as long as the video plays — keep this screen open.`;
+  $('#up-info').textContent = `${secs != null ? secs + '-second ' : ''}${S.orientation === 'landscape' ? '16:9 landscape' : '9:16 portrait'} video. ${note}${secs != null && secs > MAX_SECS ? `Only the first ${Math.round(MAX_SECS / 60)} minutes will be used. ` : ''}Choose the jacket and packet, check the preview, then add the jacket. It takes as long as the video plays.`;
+  renderSetup(); renderUpPanel();
   show('cam'); $('#scr-cam').classList.add('uploading'); $('#up-panel').hidden = false; $('#busy').hidden = true; $('#rec-time').hidden = true;
   E.phase = 'upload-ready'; E.source = 'upload'; E.thumb = null; E.t0 = performance.now();
+  if (!S.language) { resetCamUi(); closeCamera(); $('#setup-err').textContent = 'No brand jacket is uploaded yet — ask the marketing team.'; return; }
   try { await buildLayers(); } catch (err) { resetCamUi(); closeCamera(); $('#setup-err').textContent = err.message; return; }
   try { upVideo.currentTime = Math.min(0.5, (dur || 1) / 2); } catch {}
   cancelAnimationFrame(E.raf); E.raf = requestAnimationFrame(frame);
 });
+// Choices for the uploaded video, shown over its preview: jacket language, crop, packet, farmer strip
+function renderUpPanel() {
+  const b = S.boot, has = (l) => !!b.jackets[l]?.[S.orientation];
+  const langs = b.languages.filter(has);
+  if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...langs].find((l) => l && has(l)) || null;
+  $('#up-lang').innerHTML = langs.length ? langs.map((l) => `<option ${l === S.language ? 'selected' : ''}>${esc(l)}</option>`).join('') : '<option value="">No jacket uploaded</option>';
+  const crops = b.crops.filter((c) => productsFor(S.state, c.key).length);
+  $('#up-crop').innerHTML = crops.map((c) => `<option ${c.key === S.crop ? 'selected' : ''}>${esc(c.key)}</option>`).join('') || '<option value="">—</option>';
+  const list = S.crop ? productsFor(S.state, S.crop).filter((p) => p.packshot).sort((a, z) => a.name.localeCompare(z.name)) : [];
+  $('#up-packs').innerHTML = `<button type="button" class="up-pk" role="radio" data-pid="none" aria-checked="${S.productId === 'none'}"><span class="none">No packet</span>Skip</button>`
+    + list.map((p) => `<button type="button" class="up-pk" role="radio" data-pid="${p.id}" aria-checked="${p.id === S.productId}"><img src="${esc(p.packshot)}" alt="">${esc(p.name)}</button>`).join('');
+  const tk = NSLComposer.tickerTextOf(S.farmer);
+  $('#up-tk').checked = S.tickerOn && !!tk; $('#up-tk').disabled = !tk;
+  $('#up-tk-txt').textContent = tk ? '— ' + tk.replace(/\s+•\s+/g, ', ') : '— add farmer details on the previous screen';
+  $('#up-go').disabled = !S.language;
+}
+async function upChanged() { saveSetup(); renderSetup(); renderUpPanel(); try { await buildLayers(); } catch (e) { toast(e.message); } }
+$('#up-lang').addEventListener('change', (e) => { S.language = e.target.value; upChanged(); });
+$('#up-crop').addEventListener('change', (e) => { S.crop = e.target.value; S.productId = null; upChanged(); });
+$('#up-packs').addEventListener('click', (e) => { const c = e.target.closest('[data-pid]'); if (!c) return; S.productId = c.dataset.pid === 'none' ? 'none' : Number(c.dataset.pid); upChanged(); });
+$('#up-tk').addEventListener('change', (e) => { S.tickerOn = e.target.checked; $('#tk-on').checked = S.tickerOn; $('#tk-fields').hidden = !S.tickerOn; upChanged(); });
 function uploadFrame(now) {
   E.comp.drawLive(upVideo.readyState >= 2 ? upVideo : null, upVideo.videoWidth, upVideo.videoHeight, now);
   if (E.phase !== 'upload') return;
