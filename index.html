@@ -47,7 +47,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 .tb-logo{width:44px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
 .tb-who{display:flex;flex-direction:column;line-height:1.2;flex:1}.tb-who span{font-size:13px;opacity:.85}
 .net{background:#FFF4D6;color:#7A5200;padding:10px 14px;font-size:14px;font-weight:600}
-.setup{padding:12px 14px 140px;max-width:760px;margin:0 auto}
+.setup{padding:12px 14px 210px;max-width:760px;margin:0 auto}
 .step{background:var(--card);border-radius:18px;padding:16px;margin-top:12px;border:1px solid var(--line)}
 .step h2{font-size:19px;display:flex;align-items:center;gap:10px}
 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-size:15px}
@@ -132,6 +132,15 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 .qi .dl{font-size:14px;color:var(--red);font-weight:700;text-decoration:none;padding:8px}
 .q-foot{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:90vw;text-align:center}
+
+/* branding an uploaded video */
+.cta-bar .up-btn{margin-top:8px;background:#fff;min-height:50px;font-size:16px}
+.cam.uploading .cam-ctrl,.cam.uploading #cam-flip,.cam.uploading #guide-tog,.cam.uploading .guide,.cam.uploading .tilt{display:none!important}
+.cam.uploading .stage{bottom:0;right:0}
+.up-panel{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:rgba(20,20,20,.88);color:#fff;border-radius:16px;padding:16px;display:grid;gap:8px}
+.up-panel p{margin:0;font-size:14px;opacity:.9}
+.up-row{display:flex;gap:8px;flex-wrap:wrap}.up-row .btn{flex:1;min-width:150px}
+.btn.ghost.light{color:#fff;border-color:rgba(255,255,255,.5)}
 
 </style>
 <style id="css-admin" media="not all">
@@ -400,6 +409,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
   <footer class="cta-bar">
     <p id="setup-err" class="err"></p>
     <button class="btn primary big" id="btn-camera">Open camera</button>
+    <button class="btn ghost big up-btn" id="btn-upload" type="button">Upload a recorded video</button>
+    <input type="file" id="file-vid" accept="video/*" hidden>
   </footer>
 </section>
 
@@ -419,6 +430,11 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
     <small id="rec-hint">Frame the farmer in the outline</small>
   </div>
   <button class="tilt" id="tilt" hidden><b id="tilt-msg"></b><span>✕</span></button>
+  <div class="up-panel" id="up-panel" hidden>
+    <b>Add the brand jacket to this video</b>
+    <p id="up-info"></p>
+    <div class="up-row"><button class="btn primary" id="up-go" type="button">Add brand jacket</button><button class="btn ghost light" id="up-other" type="button">Choose another video</button></div>
+  </div>
   <div class="busy" id="busy" hidden><div class="spin"></div><b id="busy-msg">Adding brand outro…</b></div>
 </section>
 
@@ -3690,6 +3706,7 @@ function setupError() {
 const cv = $('#cv');
 const camVideo = document.createElement('video'); camVideo.muted = true; camVideo.playsInline = true; camVideo.setAttribute('playsinline', '');
 const E = { stream: null, comp: null, raf: 0, phase: 'idle', W: 0, H: 0, rec: null, chunks: [], ac: null, dest: null, micGain: null, recStart: 0 };
+const VIDEO_BPS = 3_000_000, MAX_SECS = 120; // per-video quality and length cap
 const tickerText = () => (S.tickerOn ? NSLComposer.tickerTextOf(S.farmer) : '');
 async function buildLayers() {
   const prod = S.boot.products.find((p) => p.id === S.productId);
@@ -3700,12 +3717,13 @@ async function buildLayers() {
 function frame(now) {
   E.raf = requestAnimationFrame(frame);
   if (E.phase === 'outro') { if (E.comp.drawOutro(now)) finishOutro(); return; }
+  if (E.phase === 'upload-ready' || E.phase === 'upload') { uploadFrame(now); return; }
   E.comp.drawLive(camVideo.readyState >= 2 ? camVideo : null, camVideo.videoWidth, camVideo.videoHeight, now);
   if (E.phase === 'rec') {
     const s = Math.floor((now - E.recStart) / 1000);
     $('#rec-time b').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     if (!E.thumb && now - E.recStart > 1200) { E.thumb = 'pending'; NSLComposer.thumbOf(E.comp).then((b) => (E.thumb = b)); }
-    if (s >= 120) { toast('2-minute limit reached'); stopRec(); } // free-storage cap
+    if (s >= MAX_SECS) { toast(`${Math.round(MAX_SECS / 60)}-minute limit reached`); stopRec(); }
   }
 }
 
@@ -3766,7 +3784,7 @@ function checkTilt() {
 addEventListener('resize', checkTilt); screen.orientation?.addEventListener?.('change', checkTilt);
 $('#tilt').addEventListener('click', () => ($('#tilt').hidden = true));
 $('#guide-tog').addEventListener('click', () => { const g = $('#guide'); g.classList.toggle('off'); $('#guide-tog').setAttribute('aria-pressed', !g.classList.contains('off')); });
-$('#cam-back').addEventListener('click', () => { if (E.phase === 'preview') closeCamera(); });
+$('#cam-back').addEventListener('click', () => { if (E.phase === 'preview' || E.phase === 'upload-ready') { resetCamUi(); closeCamera(); } });
 $('#cam-flip').addEventListener('click', async () => { if (E.phase !== 'preview') return; S.facing = S.facing === 'environment' ? 'user' : 'environment'; saveSetup(); try { await startStream(); } catch (e) { toast(e.message); } });
 
 // ---------------- recording ----------------
@@ -3780,12 +3798,12 @@ async function startRec() {
     if (E.stream.getAudioTracks().length) E.ac.createMediaStreamSource(new MediaStream(E.stream.getAudioTracks())).connect(E.micGain);
     const out = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...E.dest.stream.getAudioTracks()]);
     const mimeType = NSLComposer.pickMime();
-    E.rec = new MediaRecorder(out, { mimeType, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 128_000 });
+    E.rec = new MediaRecorder(out, { mimeType, videoBitsPerSecond: VIDEO_BPS, audioBitsPerSecond: 128_000 });
     E.chunks = []; E.rec.ondataavailable = (e) => e.data.size && E.chunks.push(e.data);
     E.rec.onstop = saveRecording;
     E.rec.start(1000);
   } catch (e) { toast('Could not start recording: ' + e.message); return; }
-  E.phase = 'rec'; E.recStart = performance.now(); E.thumb = null;
+  E.phase = 'rec'; E.source = 'camera'; E.recStart = performance.now(); E.thumb = null;
   $('#rec-btn').classList.add('on'); $('#rec-btn').setAttribute('aria-label', 'Stop recording');
   $('#rec-time').hidden = false; $('#guide').style.opacity = 0.5; $('#rec-hint').textContent = 'Recording… tap to stop';
   $('#cam-back').disabled = true; $('#cam-flip').disabled = true;
@@ -3812,7 +3830,7 @@ async function saveRecording() {
   const meta = {
     id, product_id: prod.id, variety: prod.name, crop: prod.crop, has_packet: S.productId !== 'none', state: S.state, language: S.language, orientation: S.orientation,
     has_ticker: !!E.comp?.ticker, farmer: S.tickerOn ? { ...S.farmer } : {}, duration: Math.round(E.duration * 10) / 10,
-    recorded_at: new Date().toISOString(), mime: type, codec: E.rec.mimeType,
+    recorded_at: new Date().toISOString(), mime: type, codec: E.rec.mimeType, source: E.source || 'camera',
   };
   const rec = { id, meta, blob, thumb: E.thumb instanceof Blob ? E.thumb : null, status: 'queued', createdAt: Date.now() };
   try { await Q.put(rec); } catch (e) { toast('Phone storage is full — download this video now. ' + e.message, 6000); }
@@ -3824,9 +3842,87 @@ async function saveRecording() {
   resetCamUi(); showResult(rec); requestSync();
 }
 function resetCamUi() {
+  $('#scr-cam').classList.remove('uploading'); $('#up-panel').hidden = true; $('#busy').hidden = true; $('#up-go').disabled = false; try { upVideo.pause(); } catch {}
   E.phase = 'idle'; $('#rec-btn').classList.remove('on'); $('#rec-btn').disabled = false; $('#rec-time').hidden = true;
   $('#guide').style.opacity = 1; $('#rec-hint').textContent = "Frame the farmer in the outline"; $('#cam-back').disabled = false; $('#cam-flip').disabled = false;
 }
+
+// ---------------- brand an already-recorded video ----------------
+// The MDO picks a video from the phone; it is played through the same compositor (jacket, packet, ticker)
+// and re-recorded with the brand outro, so the result is identical to a live recording.
+const upVideo = document.createElement('video'); upVideo.playsInline = true; upVideo.setAttribute('playsinline', ''); upVideo.preload = 'auto';
+$('#btn-upload').addEventListener('click', () => { if (!setupError()) $('#file-vid').click(); });
+$('#up-other').addEventListener('click', () => $('#file-vid').click());
+$('#up-go').addEventListener('click', startUpload);
+$('#file-vid').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.MediaRecorder) { $('#setup-err').textContent = 'This browser cannot process video. Please use Chrome on Android or Safari on iPhone.'; return; }
+  if (upVideo.src) URL.revokeObjectURL(upVideo.src);
+  upVideo.src = URL.createObjectURL(f); upVideo.muted = false;
+  try {
+    await new Promise((res, rej) => { upVideo.onloadedmetadata = res; upVideo.onerror = () => rej(new Error('This video cannot be opened here. Choose an MP4 recorded with the phone camera.')); });
+  } catch (err) { $('#setup-err').textContent = err.message; if (!$('#scr-cam').hidden) { resetCamUi(); closeCamera(); } return; }
+  const vw = upVideo.videoWidth, vh = upVideo.videoHeight, dur = upVideo.duration;
+  if (!vw || !vh) { $('#setup-err').textContent = 'This file has no picture. Choose a video.'; return; }
+  const want = vw >= vh ? 'landscape' : 'portrait'; let note = '';
+  if (want !== S.orientation) {
+    if (S.boot.jackets[S.language]?.[want]) { S.orientation = want; renderSetup(); note = `Format set to ${want === 'landscape' ? '16:9 landscape' : '9:16 portrait'} to match the video. `; }
+    else note = `This is a ${want} video but the ${S.language} jacket exists only in ${S.orientation}, so the picture will be cropped. `;
+  }
+  const secs = Number.isFinite(dur) ? Math.round(dur) : null;
+  $('#up-info').textContent = `${secs != null ? secs + '-second video. ' : ''}${note}${secs != null && secs > MAX_SECS ? `Only the first ${Math.round(MAX_SECS / 60)} minutes will be used. ` : ''}It takes as long as the video plays — keep this screen open.`;
+  show('cam'); $('#scr-cam').classList.add('uploading'); $('#up-panel').hidden = false; $('#busy').hidden = true; $('#rec-time').hidden = true;
+  E.phase = 'upload-ready'; E.source = 'upload'; E.thumb = null; E.t0 = performance.now();
+  try { await buildLayers(); } catch (err) { resetCamUi(); closeCamera(); $('#setup-err').textContent = err.message; return; }
+  try { upVideo.currentTime = Math.min(0.5, (dur || 1) / 2); } catch {}
+  cancelAnimationFrame(E.raf); E.raf = requestAnimationFrame(frame);
+});
+function uploadFrame(now) {
+  E.comp.drawLive(upVideo.readyState >= 2 ? upVideo : null, upVideo.videoWidth, upVideo.videoHeight, now);
+  if (E.phase !== 'upload') return;
+  const lim = Math.min(Number.isFinite(upVideo.duration) ? upVideo.duration : MAX_SECS, MAX_SECS);
+  $('#busy-msg').textContent = `Adding brand jacket… ${Math.min(99, Math.round(upVideo.currentTime / lim * 100))}%`;
+  if (!E.thumb && upVideo.currentTime > 1.2) { E.thumb = 'pending'; NSLComposer.thumbOf(E.comp).then((b) => (E.thumb = b)); }
+  if (upVideo.ended || upVideo.currentTime >= lim) endUpload();
+}
+async function startUpload() {
+  if (E.phase !== 'upload-ready') return;
+  $('#up-go').disabled = true;
+  try {
+    E.ac = E.ac || new (window.AudioContext || window.webkitAudioContext)();
+    await E.ac.resume();
+    E.dest = E.ac.createMediaStreamDestination();
+    E.micGain = E.ac.createGain(); E.micGain.gain.value = 1; E.micGain.connect(E.dest);
+    if (!upVideo._src) upVideo._src = E.ac.createMediaElementSource(upVideo); // the video's sound goes only into the recording
+    try { upVideo._src.disconnect(); } catch {}
+    upVideo._src.connect(E.micGain);
+    upVideo.pause(); upVideo.currentTime = 0;
+    await new Promise((r) => { upVideo.onseeked = r; setTimeout(r, 800); });
+    const out = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...E.dest.stream.getAudioTracks()]);
+    E.rec = new MediaRecorder(out, { mimeType: NSLComposer.pickMime(), videoBitsPerSecond: VIDEO_BPS, audioBitsPerSecond: 128_000 });
+    E.chunks = []; E.rec.ondataavailable = (ev) => ev.data.size && E.chunks.push(ev.data);
+    E.rec.onstop = saveRecording;
+    E.rec.start(1000);
+    await upVideo.play();
+  } catch (err) { $('#up-go').disabled = false; toast('Could not process the video: ' + err.message, 5000); return; }
+  E.phase = 'upload'; E.recStart = performance.now(); E.thumb = null; E.t0 = performance.now();
+  $('#up-panel').hidden = true; $('#busy').hidden = false; $('#busy-msg').textContent = 'Adding brand jacket… 0%'; $('#cam-back').disabled = true;
+  try { E.wake = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function endUpload() {
+  if (E.phase !== 'upload') return;
+  upVideo.pause();
+  E.duration = Math.min(upVideo.currentTime || 0, MAX_SECS);
+  const t = E.ac.currentTime; E.micGain.gain.setValueAtTime(1, t); E.micGain.gain.linearRampToValueAtTime(0, t + 0.25);
+  E.comp.beginOutro(E.ac, E.dest);
+  E.phase = 'outro'; $('#busy-msg').textContent = 'Adding brand outro…';
+}
+// If the MDO switches apps mid-way, pause both the video and the recording so nothing freezes in the output
+document.addEventListener('visibilitychange', () => {
+  if (E.phase !== 'upload' || !E.rec) return;
+  if (document.hidden) { upVideo.pause(); if (E.rec.state === 'recording') E.rec.pause(); }
+  else { if (E.rec.state === 'paused') E.rec.resume(); upVideo.play().catch(() => {}); }
+});
 
 // ---------------- result ----------------
 const fileName = (rec) => {
