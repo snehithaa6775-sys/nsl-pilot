@@ -183,6 +183,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 .qc-stars i.h{background:linear-gradient(90deg,#E2A100 50%,#D5D0C8 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 #res-rerec{margin-top:10px}
 .vt-hint{margin:6px 0 0;font-weight:500}.up-grid .vt-hint{display:block;font-weight:400;opacity:.85}
+.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;min-height:0}
 
 </style>
 <style id="css-admin" media="not all">
@@ -1286,19 +1287,29 @@ const Local = (() => {
       return u;
     },
     // download what is missing; returns { need, have }
+    // download what is missing (2 tries each, 60 s limit); returns { need, have, missing: [{ u, err }] }
     async sync(urls, onStep) {
       const list = [...new Set(urls.filter((u) => u && !/^(data|blob):/.test(u)))];
-      let have = 0;
+      let have = 0; const missing = [];
       for (const u of list) {
         if (await A.stored(u)) { have++; onStep?.(have, list.length); continue; }
-        try {
-          const r = await fetch(u, { mode: 'cors', cache: 'no-cache' });
-          if (r.ok) { const b = await r.blob(); if (b.size) { await Q.kvSet(A.key(u), b); have++; } }
-        } catch {}
+        let err = '';
+        for (let k = 0; k < 2; k++) {
+          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, t = setTimeout(() => ac?.abort(), 60000);
+          try {
+            const r = await fetch(u, { mode: 'cors', cache: 'no-cache', signal: ac?.signal });
+            if (!r.ok) { err = 'HTTP ' + r.status; if (r.status === 404) break; continue; }
+            const bl = await r.blob(); if (!bl.size) { err = 'empty file'; continue; }
+            await Q.kvSet(A.key(u), bl); err = ''; break;
+          } catch (e) { err = e.name === 'AbortError' ? 'timed out' : /quota|storage/i.test(e.message || '') ? 'phone storage full' : (e.message || 'network error'); }
+          finally { clearTimeout(t); }
+        }
+        if (err) missing.push({ u, err }); else have++;
         onStep?.(have, list.length);
       }
-      return { need: list.length, have };
+      return { need: list.length, have, missing };
     },
+    async savedSet(urls) { const s = new Set(); for (const u of urls) if (await A.stored(u)) s.add(u); return s; },
     async prune(keep) { // drop files the marketing team has replaced
       const k = new Set(keep.map(A.key));
       const d = await open();
@@ -6322,20 +6333,33 @@ async function loadBoot() {
   } catch (e) { if (!S.boot) throw e; }
 }
 // Everything a recording needs is saved on the phone, so the camera works with no signal
+// Everything a recording needs is saved on the phone, so the camera works with no signal.
+// Order: logo, this state's language + Hindi jackets, this crop's packets, then the rest.
 const offlineUrls = () => {
   const b = S.boot; if (!b) return [];
+  const first = [b.stateLanguage?.[S.state], 'Hindi'].filter(Boolean), langs = [...first, ...Object.keys(b.jackets).filter((l) => !first.includes(l))];
   const urls = [b.logo];
-  Object.values(b.jackets).forEach((o) => Object.values(o).forEach((u) => urls.push(u)));
-  b.products.filter((p) => p.packshot && p.states.includes(S.state)).forEach((p) => urls.push(p.packshot));
+  langs.forEach((l) => Object.values(b.jackets[l] || {}).forEach((u) => urls.push(u)));
+  const ps = b.products.filter((p) => p.packshot && p.states.includes(S.state)).sort((x, y) => (y.crop === S.crop) - (x.crop === S.crop));
+  ps.forEach((p) => urls.push(p.packshot));
   Object.values(b.outros || {}).forEach((u) => urls.push(u));
-  return urls.filter(Boolean);
+  return [...new Set(urls.filter((u) => u && !/^(data|blob):/.test(u)))];
 };
+function assetLabel(u) {
+  const b = S.boot; if (u === b.logo) return 'logo';
+  for (const [l, o] of Object.entries(b.jackets)) for (const [k, x] of Object.entries(o)) if (x === u) return `${l} jacket (${k})`;
+  const p = b.products.find((x) => x.packshot === u); if (p) return `${p.name} packet`;
+  return 'outro video';
+}
+S.saved = new Set(); let lastMissing = [];
+const avail = (u) => !u || /^(data|blob):/.test(u) || navigator.onLine || S.saved.has(u); // usable right now
 let warming = null;
 async function warmAssets() {
   if (warming) return warming;
   warming = (async () => {
-    const urls = offlineUrls(); if (!urls.length) return;
+    const urls = offlineUrls(); if (!urls.length) { offlineState(0, 0, false); return; }
     const r = await Q.assets.sync(urls, (h, n) => offlineState(h, n, true));
+    S.saved = await Q.assets.savedSet(urls); lastMissing = r.missing;
     offlineState(r.have, r.need, false);
     if (navigator.onLine && r.have === r.need) Q.assets.prune(allBootUrls()).catch(() => {});
   })().finally(() => { warming = null; });
@@ -6347,11 +6371,15 @@ function offlineState(have, need, busy) {
   const el = $('#offline-state'); if (!el) return;
   const ok = have >= need;
   el.className = 'offline-state ' + (ok ? 'ok' : busy ? 'busy' : 'warn');
-  el.textContent = ok ? '✓ Ready for offline — brand files saved on this phone'
-    : busy ? `Saving brand files for offline… ${have}/${need}`
-    : `Not ready for offline (${have}/${need} brand files saved). Open the app once with internet.`;
+  if (ok) { el.textContent = '✓ Ready for offline — brand files saved on this phone'; return; }
+  if (busy) { el.textContent = `Saving brand files for offline… ${have}/${need} — keep the app open`; return; }
+  const miss = lastMissing.length ? lastMissing : offlineUrls().filter((u) => !S.saved.has(u)).map((u) => ({ u, err: '' }));
+  const names = miss.slice(0, 3).map((m) => assetLabel(m.u) + (m.err ? ` (${m.err})` : '')).join(', ') + (miss.length > 3 ? ` +${miss.length - 3} more` : '');
+  el.innerHTML = `Not ready for offline: ${have}/${need} brand files saved. Missing: ${esc(names)}. `
+    + (navigator.onLine ? '<button type="button" class="linkbtn" id="offline-retry">Try again</button>' : 'Connect to internet and keep the app open.');
 }
-async function checkOffline() { const urls = [...new Set(offlineUrls().filter((u) => !/^(data|blob):/.test(u)))]; let h = 0; for (const u of urls) if (await Q.assets.stored(u)) h++; offlineState(h, urls.length, false); }
+document.addEventListener('click', (e) => { if (e.target.id === 'offline-retry') { lastMissing = []; warmAssets(); } });
+async function checkOffline() { const urls = offlineUrls(); S.saved = await Q.assets.savedSet(urls); offlineState(S.saved.size, urls.length, false); }
 const L = (u) => Q.assets.local(u); // local copy of a brand file when saved
 function hydrateImgs(root) { root.querySelectorAll('img[data-asset]').forEach(async (i) => { const u = i.dataset.asset; i.removeAttribute('data-asset'); i.src = await L(u); }); }
 function logout() { S.token = null; LS.del('nsl.token'); LS.del('nsl.mdo'); Q.kvSet('token', null); show('login'); }
@@ -6380,7 +6408,7 @@ function renderSetup() {
     ? crops.map((c) => `<button type="button" class="chip" data-crop="${esc(c.key)}" aria-pressed="${c.key === S.crop}">${esc(c.key)}</button>`).join('')
     : '<div class="empty">No crops are listed for this state. You can still record — the video just won\'t name a crop.</div>';
   const all = S.crop ? productsFor(S.state, S.crop).sort((a, z) => a.name.localeCompare(z.name)) : [];
-  const list = all.filter((p) => p.packshot);
+  const list = all.filter((p) => p.packshot && avail(p.packshot));
   if (S.productId !== 'none' && !list.some((p) => p.id === S.productId)) S.productId = list[0]?.id ?? 'none';
   $('#packet-grid').innerHTML = `<button type="button" class="pk none" data-pid="none" aria-pressed="${S.productId === 'none'}"><div class="ph">No packet<br>on video</div><span>Skip</span></button>`
     + list.map((p) => `<button type="button" class="pk" data-pid="${p.id}" aria-pressed="${p.id === S.productId}"><img data-asset="${esc(p.packshot)}" alt=""><span>${esc(p.name)}</span></button>`).join('');
@@ -6398,9 +6426,9 @@ function renderSetup() {
   // orientation
   document.querySelectorAll('.or-opt').forEach((b2) => b2.setAttribute('aria-checked', b2.dataset.o === S.orientation));
   // languages: only those with a jacket uploaded for this orientation
-  const has = (l) => !!b.jackets[l]?.[S.orientation];
+  const up = (l) => !!b.jackets[l]?.[S.orientation], has = (l) => up(l) && avail(b.jackets[l][S.orientation]);
   if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...b.languages].find((l) => l && has(l)) || null;
-  $('#sel-lang').innerHTML = b.languages.map((l) => `<option value="${esc(l)}" ${has(l) ? '' : 'disabled'}>${esc(l)}${has(l) ? '' : ' — jacket not uploaded yet'}</option>`).join('');
+  $('#sel-lang').innerHTML = b.languages.map((l) => `<option value="${esc(l)}" ${has(l) ? '' : 'disabled'}>${esc(l)}${has(l) ? '' : up(l) ? ' — not saved on this phone (needs internet)' : ' — jacket not uploaded yet'}</option>`).join('');
   if (S.language) $('#sel-lang').value = S.language;
   // preview
   const pv = $('#jacket-prev'); pv.className = S.orientation;
@@ -6415,7 +6443,7 @@ async function updatePreview() {
   const prod = b.products.find((p) => p.id === S.productId);
   const big = document.createElement('canvas');
   try {
-    const comp = await NSLComposer.build(big, { orientation: S.orientation, jacket: await L(b.jackets[S.language][S.orientation]), packet: prod?.packshot ? await L(prod.packshot) : null, tickerText: tickerText() });
+    const comp = await NSLComposer.build(big, { orientation: S.orientation, jacket: await L(b.jackets[S.language][S.orientation]), packet: prod?.packshot && avail(prod.packshot) ? await L(prod.packshot) : null, tickerText: tickerText() });
     if (seq !== pvSeq) return;
     const bg = document.createElement('canvas'); bg.width = 64; bg.height = 64; const g = bg.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#6f8f5a'); gr.addColorStop(0.6, '#c9b37a'); gr.addColorStop(1, '#8aa36b'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -6461,10 +6489,14 @@ function startQc(audioNode) {
 }
 const tickerText = () => (S.tickerOn ? NSLComposer.tickerTextOf(S.farmer) : '');
 async function buildLayers() {
-  const prod = S.boot.products.find((p) => p.id === S.productId);
-  const ou = S.boot.outros?.[S.orientation];
+  let prod = S.boot.products.find((p) => p.id === S.productId);
+  if (prod?.packshot && !avail(prod.packshot)) { toast('This packet image is not saved on the phone — recording without the packet.', 4000); prod = null; }
+  const jk = S.boot.jackets[S.language]?.[S.orientation];
+  if (!avail(jk)) throw new Error(`The ${S.language} jacket is not saved on this phone. Choose another language, or connect to internet once.`);
+  const ou = avail(S.boot.outros?.[S.orientation]) ? S.boot.outros?.[S.orientation] : null;
+  const lg = avail(S.boot.logo) ? S.boot.logo : null;
   E.comp = await NSLComposer.build(cv, { orientation: S.orientation, jacket: await L(S.boot.jackets[S.language][S.orientation]), packet: prod?.packshot ? await L(prod.packshot) : null,
-    logo: await L(S.boot.logo), tickerText: tickerText(), outro: ou ? await L(ou) : ou });
+    logo: lg ? await L(lg) : null, tickerText: tickerText(), outro: ou ? await L(ou) : ou });
   E.W = E.comp.W; E.H = E.comp.H;
   drawGuide();
 }
@@ -6660,13 +6692,13 @@ $('#file-vid').addEventListener('change', async (e) => {
 });
 // Choices for the uploaded video, shown over its preview: jacket language, crop, packet, farmer strip
 function renderUpPanel() {
-  const b = S.boot, has = (l) => !!b.jackets[l]?.[S.orientation];
+  const b = S.boot, has = (l) => !!b.jackets[l]?.[S.orientation] && avail(b.jackets[l][S.orientation]);
   const langs = b.languages.filter(has);
   if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...langs].find((l) => l && has(l)) || null;
   $('#up-lang').innerHTML = langs.length ? langs.map((l) => `<option ${l === S.language ? 'selected' : ''}>${esc(l)}</option>`).join('') : '<option value="">No jacket uploaded</option>';
   const crops = b.crops.filter((c) => productsFor(S.state, c.key).length);
   $('#up-crop').innerHTML = crops.map((c) => `<option ${c.key === S.crop ? 'selected' : ''}>${esc(c.key)}</option>`).join('') || '<option value="">—</option>';
-  const list = S.crop ? productsFor(S.state, S.crop).filter((p) => p.packshot).sort((a, z) => a.name.localeCompare(z.name)) : [];
+  const list = S.crop ? productsFor(S.state, S.crop).filter((p) => p.packshot && avail(p.packshot)).sort((a, z) => a.name.localeCompare(z.name)) : [];
   $('#up-packs').innerHTML = `<button type="button" class="up-pk" role="radio" data-pid="none" aria-checked="${S.productId === 'none'}"><span class="none">No packet</span>Skip</button>`
     + list.map((p) => `<button type="button" class="up-pk" role="radio" data-pid="${p.id}" aria-checked="${p.id === S.productId}"><img data-asset="${esc(p.packshot)}" alt="">${esc(p.name)}</button>`).join('');
   hydrateImgs($('#up-packs'));
@@ -6925,9 +6957,9 @@ $('#q-clean').addEventListener('click', async () => {
 $('#q-logout').addEventListener('click', logout);
 function netBanner() { $('#net').hidden = navigator.onLine; }
 addEventListener('online', () => { netBanner(); sync(); loadBoot().then(() => !$('#scr-setup').hidden && renderSetup()).catch(() => {}); });
-addEventListener('offline', netBanner);
+addEventListener('offline', () => { netBanner(); if (S.boot && !$('#scr-setup').hidden) { renderSetup(); checkOffline(); } });
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync());
-setInterval(sync, 60000);
+setInterval(() => { sync(); if (navigator.onLine && S.boot && S.token && S.saved.size < offlineUrls().length) warmAssets(); }, 60000);
 
 
 // ---------------- start ----------------
