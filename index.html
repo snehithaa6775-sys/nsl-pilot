@@ -153,6 +153,29 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 .up-tk{display:flex;gap:8px;align-items:center}.up-tk input{width:20px;height:20px;min-height:0}
 .up-tk small{font-weight:400;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (orientation:portrait){.cam.uploading .stage{top:calc(44px + env(safe-area-inset-top));bottom:calc(50vh + 8px)}.up-panel{max-height:50vh;bottom:calc(6px + env(safe-area-inset-bottom))}}
+.up-farmer{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.up-farmer input{min-height:40px;padding:8px 10px;font-size:15px}
+.up-farmer small{grid-column:1/-1;opacity:.75;font-size:12px}
+/* ---- QC result card ---- */
+.up-grid .span2{grid-column:1/-1}
+.st.review{background:#FFF4D6;color:#7A5200;margin-left:6px}
+.qc-card{border-radius:14px;padding:14px 16px;margin:12px 0;background:#fff;border:2px solid #ccc;text-align:left}
+.qc-card.green{border-color:#1E8E4E;background:#F2FBF5}.qc-card.amber{border-color:#D99A00;background:#FFF9EA}.qc-card.red{border-color:#C8102E;background:#FFF3F4}
+.qc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qc-head b{font-size:22px}.qc-stars{font-size:22px;letter-spacing:1px;color:#E2A100}
+.qc-badge{margin-left:auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;color:#fff;background:#666}
+.green .qc-badge{background:#1E8E4E}.amber .qc-badge{background:#B57F00}.red .qc-badge{background:#C8102E}
+.qc-sub{font-size:13px;color:#555;margin:6px 0}
+.qc-ok{margin:8px 0 0;font-weight:600;color:#1E8E4E}
+.qc-issues{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.qc-issues li{border-left:4px solid #999;padding:4px 0 4px 10px;font-size:14px}
+.qc-issues li span{display:block;color:#444;font-size:13px;margin-top:2px}
+.qc-issues .sev-critical,.qc-issues .sev-major{border-color:#C8102E}.qc-issues .sev-moderate{border-color:#D99A00}.qc-issues .sev-minor{border-color:#8aa}
+.qc-card details{margin-top:10px}.qc-card summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+.qc-params{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+.qc-params li{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid #eee;padding:3px 0}
+.qc-params small{color:#666;margin-left:4px}
+.qc-green{color:#1E8E4E}.qc-amber{color:#B57F00}.qc-red{color:#C8102E}
 
 </style>
 <style id="css-admin" media="not all">
@@ -343,6 +366,25 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
 .sh-check li.no::before{content:"!";background:#D9A21B}
 .add-mdo h2{margin-bottom:10px}
 .am-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+/* ---- automated QC ---- */
+.aq{display:inline-block;font-weight:700;font-size:12px;padding:1px 8px;border-radius:99px;background:#eee;color:#333}
+.aq.green{background:#DFF3E6;color:#16703C}.aq.amber{background:#FFF0C9;color:#7A5200}.aq.red{background:#FDE2E3;color:#A0101F}
+.aq-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vm-auto{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:10px}
+.aq-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.aq-head .aq{font-size:15px;padding:3px 10px}
+.aq-content{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.aq-content>span{font-weight:600;margin-right:4px}
+.aq-content small{flex-basis:100%}
+.cs{min-width:38px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.cs.on{background:var(--red);border-color:var(--red);color:#fff}
+.aq-params,.aq-issues{list-style:none;padding:0;margin:8px 0;display:grid;gap:3px;font-size:14px}
+.aq-params li{display:flex;justify-content:space-between;border-bottom:1px solid #f0ece8;padding:2px 0}
+.aq-issues li{border-left:3px solid #aaa;padding-left:8px}.aq-issues b{text-transform:capitalize}
+.aq-issues .sev-critical,.aq-issues .sev-major{border-color:#C8102E}.aq-issues .sev-moderate{border-color:#D99A00}
+.qc-green{color:#16703C}.qc-amber{color:#9A6A00}.qc-red{color:#A0101F}
+.qcf{display:grid;gap:14px;max-width:980px}
+.qcf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.qcf-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.qcf-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 </style>
 </head>
@@ -381,6 +423,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
       <select id="sel-state"></select>
       <label>Crop</label>
       <div id="crop-chips" class="chips"></div>
+      <label for="sel-vtype">Video type <small class="muted">(decides the quality checks)</small></label>
+      <select id="sel-vtype"></select>
     </div>
 
     <div class="step">
@@ -448,10 +492,20 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
     <div class="up-grid">
       <label>1. Brand jacket language<select id="up-lang"></select></label>
       <label>2. Crop<select id="up-crop"></select></label>
+      <label class="span2">Video type<select id="up-vtype"></select></label>
     </div>
     <div class="up-sub">3. Seed packet</div>
     <div class="up-packs" id="up-packs" role="radiogroup" aria-label="Seed packet"></div>
     <label class="up-tk"><input type="checkbox" id="up-tk"> 4. Farmer details strip <small id="up-tk-txt"></small></label>
+    <div class="up-farmer" id="up-farmer" hidden>
+      <input data-k="name" placeholder="Farmer name" aria-label="Farmer name">
+      <input data-k="village" placeholder="Village" aria-label="Village">
+      <input data-k="taluka" placeholder="Taluka / Mandal" aria-label="Taluka or Mandal">
+      <input data-k="district" placeholder="District" aria-label="District">
+      <input data-k="state" placeholder="State" aria-label="State">
+      <input data-k="phone" placeholder="Phone number" inputmode="tel" aria-label="Phone number">
+      <small>Type in any language — shown exactly as typed.</small>
+    </div>
     <div class="up-row"><button class="btn primary" id="up-go" type="button">Add brand jacket</button><button class="btn ghost light" id="up-other" type="button">Choose another video</button></div>
   </div>
   <div class="busy" id="busy" hidden><div class="spin"></div><b id="busy-msg">Adding brand outro…</b></div>
@@ -459,9 +513,10 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
 
 <!-- ============ RESULT ============ -->
 <section id="scr-result" class="scr" hidden>
-  <header class="topbar plain"><button class="icon-btn dark" id="res-back" aria-label="Back">←</button><b>Video ready</b></header>
+  <header class="topbar plain"><button class="icon-btn dark" id="res-back" aria-label="Back">←</button><b id="res-title">Video ready</b></header>
   <main class="result">
     <video id="res-video" controls playsinline></video>
+    <section id="qc-card" class="qc-card" hidden aria-live="polite"></section>
     <div class="res-actions">
       <a class="btn primary big" id="res-dl" download>Download MP4</a>
       <button class="btn wa big" id="res-share" hidden>Share on WhatsApp</button>
@@ -506,6 +561,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
       <a href="#setup" data-v="setup">Setup &amp; test <span class="pill" id="nav-setup"></span></a>
       <a href="#overview" data-v="overview">Overview</a>
       <a href="#videos" data-v="videos">Videos &amp; QC <span class="pill" id="nav-pending"></span></a>
+      <a href="#qcset" data-v="qcset">QC settings</a>
       <a href="#assets" data-v="assets">Asset manager</a>
       <a href="#mdos" data-v="mdos">MDO directory</a>
     </nav>
@@ -609,7 +665,10 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
         <select name="variety"><option value="">All varieties</option></select>
         <select name="language"><option value="">All jackets</option></select>
         <select name="orientation"><option value="">16:9 and 9:16</option><option value="landscape">Landscape 16:9</option><option value="portrait">Portrait 9:16</option></select>
-        <select name="qc"><option value="">Any QC status</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Featured</option></select>
+        <select name="qc"><option value="">Any review status</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Featured</option></select>
+        <select name="aqc"><option value="">Any phone QC result</option><option value="approved">QC Approved (4+)</option><option value="review">Manual Review (3–4)</option><option value="content">Needs content rating</option><option value="none">Not checked (older app)</option></select>
+        <select name="band"><option value="">Any QC score</option><option value="4.5-">Excellent 4.5–5</option><option value="4-4.5">Good 4–4.5</option><option value="3-4">Average 3–4</option><option value="-3">Below 3</option></select>
+        <select name="vtype"><option value="">All video types</option></select>
         <label class="dl">From <input type="date" name="from"></label>
         <label class="dl">To <input type="date" name="to"></label>
         <input type="search" name="q" placeholder="Search farmer, MDO, village">
@@ -627,6 +686,26 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
       </div>
       <div class="gallery" id="gallery"></div>
       <div class="more"><button class="btn ghost" id="more" hidden>Load more</button></div>
+    </section>
+
+    <!-- QC SETTINGS -->
+    <section class="view" id="v-qcset" hidden>
+      <header class="vh"><h1>Quality check settings</h1></header>
+      <p class="muted">The phone checks every video before it can be downloaded. These numbers are starting defaults: adjust them after you review real pilot videos. Changes reach phones the next time they open the app with internet.</p>
+      <form id="qcf" class="qcf">
+        <div class="card"><h2>Weights <small class="muted">(% of the final score; content relevance is rated by you)</small></h2><div class="qcf-grid" id="qcf-w"></div><p class="muted small" id="qcf-wsum"></p></div>
+        <div class="card"><h2>What the phone allows</h2><div class="qcf-grid">
+          <label>Download allowed at score ≥<input type="number" step="0.1" min="1" max="5" name="phone.approveAt"></label>
+          <label>Upload for manual review at score ≥<input type="number" step="0.1" min="1" max="5" name="phone.reviewAt"></label></div>
+          <p class="muted small">Below the review score the MDO sees only “Shoot again”. Critical failures (no voice, corrupt file, severe blur, black video) always mean re-record.</p></div>
+        <div class="card"><h2>Rating bands</h2><div class="qcf-grid">
+          <label>Excellent from<input type="number" step="0.1" min="1" max="5" name="classes.excellent"></label>
+          <label>Good from<input type="number" step="0.1" min="1" max="5" name="classes.good"></label>
+          <label>Average from<input type="number" step="0.1" min="1" max="5" name="classes.average"></label>
+          <label>Poor from<input type="number" step="0.1" min="1" max="5" name="classes.poor"></label></div></div>
+        <div class="card"><h2>Measurement thresholds <small class="muted">(advanced)</small></h2><div class="qcf-grid" id="qcf-th"></div></div>
+        <div class="qcf-act"><button class="btn primary">Save settings</button><button class="btn ghost" type="button" id="qcf-reset">Restore defaults</button><span class="err" id="qcf-err"></span></div>
+      </form>
     </section>
 
     <!-- ASSETS -->
@@ -685,6 +764,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:
     <div class="vm-info">
       <h2 id="vm-title"></h2>
       <dl id="vm-meta"></dl>
+      <div class="vm-auto" id="vm-auto"></div>
       <div class="vm-qc">
         <button class="btn ok" data-qc="Approved">Approve</button>
         <button class="btn star" data-qc="Featured">★ Feature</button>
@@ -751,7 +831,8 @@ const Local = (() => {
   class HttpErr extends Error { constructor(code, msg) { super(msg); this.code = code; } }
   const bad = (code, msg) => { throw new HttpErr(code, msg); };
   const netLike = (e) => /fetch|network|load failed|timeout/i.test(String(e?.message || e));
-  const ok = (res) => { if (res.error) { if (netLike(res.error)) throw new TypeError('Network error'); bad(res.status && res.status < 500 ? 400 : 500, res.error.message); } return res.data; };
+  const ok = (res) => { if (res.error) { if (netLike(res.error)) throw new TypeError('Network error');
+    if (/(column|could not find).*(qc|content_score|video_type)/i.test(res.error.message)) bad(400, 'The database needs the quality-check update: run qc-update.sql in Supabase → SQL Editor.'); bad(res.status && res.status < 500 ? 400 : 500, res.error.message); } return res.data; };
 
   function seed() {
     let id = 1;
@@ -785,9 +866,22 @@ const Local = (() => {
     const ids = q.get('ids') ? new Set(q.get('ids').split(',')) : null, t = (q.get('q') || '').toLowerCase();
     return rows.filter((v) => ['state', 'district', 'crop', 'variety', 'language', 'orientation'].every((k) => !q.get(k) || v[k] === q.get(k))
       && (!q.get('mdo') || v.mdo_id === q.get('mdo')) && (!q.get('qc') || v.qc_status === q.get('qc'))
+      && qcFilter(v, q)
       && (!q.get('from') || localDate(v.recorded_at) >= q.get('from')) && (!q.get('to') || localDate(v.recorded_at) <= q.get('to'))
       && (!t || [v.farmer_name, v.mdo_name, v.mdo_id, v.farmer_village].some((x) => (x || '').toLowerCase().includes(t)))
       && (!ids || ids.has(v.id)));
+  }
+  // automated-QC filters shared with the local backend: aqc = approved/review/none, vtype, minq/maxq on the score
+  function qcFilter(v, q) {
+    const sc = v.final_qc_score ?? v.auto_qc_score;
+    return (!q.get('aqc') || (q.get('aqc') === 'none' ? !v.auto_qc_status : q.get('aqc') === 'content' ? (v.auto_qc_status && v.content_score == null) : v.auto_qc_status === q.get('aqc')))
+      && (!q.get('vtype') || v.video_type === q.get('vtype'))
+      && (!q.get('minq') || (sc != null && sc >= Number(q.get('minq')))) && (!q.get('maxq') || (sc != null && sc < Number(q.get('maxq'))));
+  }
+  function withContent(v, content) { // final score = phone measurements + the admin's content relevance rating
+    if (!v.auto_qc || !window.NSLQC) return { content_score: content, final_qc_score: v.auto_qc_score ?? null };
+    const r = JSON.parse(JSON.stringify(v.auto_qc)), e = NSLQC.evaluate(r, S?.qc, content);
+    return { content_score: content, final_qc_score: e.score, qc_class: e.cls };
   }
   const group = (rows, k) => { const m = {}; rows.forEach((r) => (m[r[k]] = (m[r[k]] || 0) + 1)); return Object.entries(m).map(([k2, n]) => ({ k: k2, n })).sort((a, b) => b.n - a.n); };
   async function signed(rows) { // private bucket → short-lived links for the admin's browser
@@ -807,7 +901,7 @@ const Local = (() => {
     for (const [l, o] of Object.entries(S.jackets)) { jackets[l] = {}; for (const [k, ref] of Object.entries(o)) jackets[l][k] = url(ref); }
     const outros = {}; for (const [k, ref] of Object.entries(S.outros || {})) outros[k] = url(ref);
     const products = S.products.filter((x) => x.active).map((p) => ({ id: p.id, crop: p.crop, name: p.name, code: p.code, packshot: url(p.packshot), states: p.states }));
-    return { version: Date.now(), states: S.states, crops: S.crops, languages: M.LANGUAGES, stateLanguage: M.STATE_LANGUAGE, products, jackets, outros, logo: url(S.logo) };
+    return { version: Date.now(), qc: S.qc || null, states: S.states, crops: S.crops, languages: M.LANGUAGES, stateLanguage: M.STATE_LANGUAGE, products, jackets, outros, logo: url(S.logo) };
   }
   function parseCsv(t) {
     const rows = []; let row = [], cell = '', qt = false;
@@ -844,7 +938,9 @@ const Local = (() => {
         language: meta.language, orientation: meta.orientation, farmer_name: f.name || null, farmer_village: f.village || null, farmer_taluka: f.taluka || null,
         farmer_district: f.district || null, farmer_state: f.state || null, farmer_phone: f.phone || null, has_ticker: !!meta.has_ticker, duration: meta.duration,
         size: blob.size, mime: blob.type, path: `${base}.${ext}`, thumb_path: thumb ? `${base}.jpg` : null, recorded_at: rec.toISOString(),
-        product_code: (S?.products || []).find((p) => p.id === meta.product_id)?.code || null } }));
+        product_code: (S?.products || []).find((p) => p.id === meta.product_id)?.code || null,
+        video_type: meta.video_type || null, source: meta.source || null, auto_qc_score: meta.qc?.score ?? null, auto_qc_status: meta.qc?.action || null,
+        auto_qc: meta.qc || null, qc_class: meta.qc?.cls || null } }));
       return { ok: true, id: meta.id };
     }],
     ['POST', /^\/api\/admin\/login$/, async ({ body }) => {
@@ -860,7 +956,9 @@ const Local = (() => {
       const v = filter(await allVideos(), q);
       const roster = ok(await sb.from('mdos').select('mdo_id', { count: 'exact', head: false }).eq('active', true)) || [];
       return { total: v.length, activeMdos: new Set(v.map((x) => x.mdo_id)).size, rosterMdos: roster.length,
-        pending: v.filter((x) => x.qc_status === 'Pending').length, byState: group(v, 'state').slice(0, 12), byCrop: group(v, 'crop'), byQc: group(v, 'qc_status'),
+        pending: v.filter((x) => x.qc_status === 'Pending').length, byState: group(v, 'state').slice(0, 12), byCrop: group(v, 'crop'), byQc: group(v, 'qc_status'), byAutoQc: group(v.filter((x) => x.auto_qc_status), 'auto_qc_status'),
+        avgQc: (() => { const s2 = v.map((x) => x.final_qc_score ?? x.auto_qc_score).filter((x) => x != null); return s2.length ? s2.reduce((a, b) => a + b, 0) / s2.length : null; })(),
+        needContent: v.filter((x) => x.auto_qc_status && x.content_score == null).length,
         byDay: group(v.map((x) => ({ d: localDate(x.recorded_at) })), 'd').sort((a, b) => (a.k < b.k ? -1 : 1)).slice(-30) };
     }],
     ['GET', /^\/api\/admin\/facets$/, async () => {
@@ -877,6 +975,21 @@ const Local = (() => {
     ['GET', /^\/api\/admin\/videos\/([^/]+)$/, async ({ m }) => {
       const v = ok(await sb.from('videos').select('*').eq('id', decodeURIComponent(m[1])).maybeSingle()); if (!v) bad(404, 'Not found');
       return (await signed([v]))[0];
+    }],
+    ['PATCH', /^\/api\/admin\/videos\/([^/]+)\/content$/, async ({ m, body }) => {
+      const sc = body.content_score == null || body.content_score === '' ? null : Number(body.content_score);
+      if (sc != null && !(sc >= 1 && sc <= 5)) bad(400, 'Content relevance must be between 1 and 5.');
+      await loadMaster();
+      const v = ok(await sb.from('videos').select('*').eq('id', decodeURIComponent(m[1])).maybeSingle()); if (!v) bad(404, 'Not found');
+      const upd = withContent(v, sc); ok(await sb.from('videos').update(upd).eq('id', v.id)); return { ok: true, ...upd };
+    }],
+    ['GET', /^\/api\/admin\/qc-settings$/, async () => { await loadMaster(true); return { qc: NSLQC.merge(S.qc), defaults: NSLQC.DEFAULTS }; }],
+    ['PUT', /^\/api\/admin\/qc-settings$/, async ({ body }) => {
+      await loadMaster(true);
+      const w = body?.weights || {}; if (Object.values(w).some((x) => !(Number(x) >= 0))) bad(400, 'Weights must be 0 or more.');
+      if (!Object.values(w).some((x) => Number(x) > 0)) bad(400, 'At least one weight must be above 0.');
+      S.qc = body?.reset ? null : { version: (S.qc?.version || 1) + 1, weights: w, classes: body.classes, phone: body.phone, th: body.th };
+      await save(); return { ok: true, qc: NSLQC.merge(S.qc) };
     }],
     ['PATCH', /^\/api\/admin\/videos\/([^/]+)$/, async ({ m, body }) => {
       if (!QC.includes(body.qc_status)) bad(400, 'Bad status');
@@ -1002,7 +1115,7 @@ const Local = (() => {
   };
 
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-  const COLS = ['id', 'recorded_at', 'uploaded_at', 'qc_status', 'reject_reason', 'mdo_id', 'mdo_name', 'state', 'district', 'crop', 'variety', 'product_code', 'language', 'orientation', 'duration', 'farmer_name', 'farmer_village', 'farmer_taluka', 'farmer_district', 'farmer_state', 'farmer_phone', 'path'];
+  const COLS = ['id', 'recorded_at', 'uploaded_at', 'qc_status', 'reject_reason', 'video_type', 'source', 'auto_qc_status', 'auto_qc_score', 'content_score', 'final_qc_score', 'qc_class', 'mdo_id', 'mdo_name', 'state', 'district', 'crop', 'variety', 'product_code', 'language', 'orientation', 'duration', 'farmer_name', 'farmer_village', 'farmer_taluka', 'farmer_district', 'farmer_state', 'farmer_phone', 'path'];
   const cell = (v) => { let s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   async function exportCsv(q) {
     const v = filter(await allVideos(), q);
@@ -1108,6 +1221,339 @@ const Local = (() => {
   function safeErr(t) { try { return JSON.parse(t).error; } catch { return ''; } }
   g.NSLQueue = Q;
 })(typeof self !== 'undefined' ? self : window);
+
+</script>
+<script>
+/* NSL automated video QC — runs on the phone, offline, while a video is recorded or branded.
+   Measures real audio and video signals (no simulated scores). Content relevance is rated by an admin.
+   Every weight, threshold and cut-off below is a configurable default for calibration. */
+(function (g) {
+  const PARAMS = [
+    ['voice', 'Voice clarity'], ['noise', 'Background noise'], ['sharpness', 'Video sharpness'], ['lighting', 'Lighting and exposure'],
+    ['stability', 'Camera stability'], ['framing', 'Subject framing'], ['content', 'Content relevance'], ['technical', 'Technical quality'],
+  ];
+  const DEFAULTS = {
+    version: 1,
+    weights: { voice: 20, noise: 10, sharpness: 15, lighting: 10, stability: 10, framing: 15, content: 15, technical: 5 },
+    classes: { excellent: 4.5, good: 4.0, average: 3.0, poor: 2.0 },          // final classification (unrounded score)
+    phone: { approveAt: 4.0, reviewAt: 3.0, minParam: 2.0 },                   // ≥approve: download; ≥review: upload for manual review; else re-record; any parameter below minParam needs manual review
+    types: {
+      farmer: { label: 'Farmer testimonial', speech: 'required', person: true },
+      retailer: { label: 'Retailer testimonial', speech: 'required', person: true },
+      crop: { label: 'Crop performance', speech: 'optional', person: false },
+      field_visit: { label: 'Field visit', speech: 'optional', person: false },
+      field_day: { label: 'Mega Field Day', speech: 'optional', person: false },
+      demo: { label: 'Product demonstration', speech: 'required', person: false },
+    },
+    th: {
+      minDuration: 10,          // s — shorter videos lose technical points
+      speechMinFrac: 0.15,      // below this share of voiced audio, required speech counts as missing (critical)
+      speechGoodFrac: 0.4,
+      optionalSpeechFrac: 0.2,  // optional-speech videos with less voice than this: voice & noise = Not Applicable
+      voiceGoodDb: -30, voicePoorDb: -46,
+      clipBad: 0.08,            // share of voiced moments that clip
+      snrGood: 25, snrPoor: 8,  // dB
+      windBad: 0.35,             // share of time with wind/rumble
+      sharpGood: 100, sharpPoor: 20, sharpSevere: 6, severeBlurFrac: 0.5,    // Laplacian variance of the centre 40% at 256 px — calibrate with real videos
+      darkLuma: 50, brightLuma: 215, backlightDiff: 55, lightBadFrac: 0.6,
+      shakePx: 1.6, shakeBadFrac: 0.5,
+      emptyStd: 14, emptyBadFrac: 0.6, skinMinFrac: 0.015,
+      cropBad: 0.45,            // share of the camera picture cut away to fit the chosen format
+      minRenderFps: 20,
+    },
+  };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // linear penalty: 0 at `ok`, `max` at `bad` (works whichever way round ok/bad are)
+  const pen = (x, ok, bad, max) => { if (!Number.isFinite(x)) return 0; const t = (x - ok) / (bad - ok); return clamp(t, 0, 1) * max; };
+  const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const pct = (arr, p) => { if (!arr.length) return NaN; const a = [...arr].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
+  const median = (a) => pct(a, 0.5);
+  function merge(cfg) { // deep-merge saved config over defaults so new keys always exist
+    const c = JSON.parse(JSON.stringify(DEFAULTS)); if (!cfg) return c;
+    for (const k of ['weights', 'classes', 'phone', 'th']) Object.assign(c[k], cfg[k] || {});
+    if (cfg.types) for (const [k, v] of Object.entries(cfg.types)) c.types[k] = { ...(c.types[k] || {}), ...v };
+    return c;
+  }
+
+  const TIPS = {
+    voice_low: 'Reduce the distance between the farmer and the phone, and ask them to speak a little louder.',
+    voice_missing: 'The speaker could not be heard. Record again close to the speaker, away from wind and machines.',
+    voice_clip: 'The voice is distorted (too loud). Hold the phone a little further from the speaker\'s mouth.',
+    voice_gaps: 'There are long silent gaps. Keep the testimonial continuous or record again.',
+    wind: 'Wind noise detected. Stand with your back to the wind or shield the microphone with your hand.',
+    noise: 'Background noise is loud compared with the voice. Move away from machines, traffic and other people talking.',
+    handling: 'Microphone handling noise detected. Avoid touching or rubbing the bottom of the phone while recording.',
+    blur: 'The picture is out of focus. Clean the camera lens and tap on the farmer or crop to focus.',
+    dark: 'The subject is underexposed. Record with the sunlight facing the farmer.',
+    bright: 'The picture is overexposed. Avoid pointing the camera towards the sun or bright sky.',
+    backlight: 'The farmer is in front of a bright background. Turn so the light falls on the farmer\'s face.',
+    exposure_jump: 'The brightness changes suddenly. Avoid moving between shade and direct sun while recording.',
+    cast: 'Colours look unnatural. Wipe the lens and avoid coloured shade nets or tinted light.',
+    shake: 'Excessive camera shake. Hold the phone steadily with both hands, elbows close to your body.',
+    empty: 'The intended subject is not clearly in the frame. Adjust the camera so the farmer or crop fills the centre.',
+    person: 'The farmer may not be visible. Keep the farmer\'s face and upper body inside the frame.',
+    crop: 'Much of the picture is cut off for this format. Hold the phone upright for 9:16 or sideways for 16:9.',
+    frozen: 'The picture froze. Keep the app open and avoid switching apps while recording.',
+    black: 'Black frames detected. Make sure the lens is not covered.',
+    short: 'The video is very short. Let the farmer complete the testimonial (at least 15–20 seconds).',
+    lowres: 'Low resolution. Use the phone\'s main (back) camera.',
+    lowfps: 'The video is not smooth. Close other apps, or use a faster phone if available.',
+    format: 'This phone saves WebM, which WhatsApp may not open. Update Chrome to record MP4.',
+    corrupt: 'This video could not be played. Choose another video or record again.',
+  };
+
+  class Analyzer {
+    constructor(cfg, opts) {
+      this.cfg = merge(cfg); this.type = opts.type || 'farmer'; this.tdef = this.cfg.types[this.type] || this.cfg.types.farmer;
+      this.targetAR = opts.orientation === 'portrait' ? 9 / 16 : 16 / 9;
+      this.v = []; this.a = []; this.renders = 0; this.t0 = null; this.lastV = -1; this.lastA = -1; this.prevSmall = null;
+      const W = opts.orientation === 'portrait' ? 90 : 160, H = opts.orientation === 'portrait' ? 160 : 90;
+      this.W = W; this.H = H;
+      this.cv = document.createElement('canvas'); this.cv.width = W; this.cv.height = H;
+      this.cx = this.cv.getContext('2d', { willReadFrequently: true });
+      // sharpness is measured on a larger centre crop, so blur is judged relative to the frame and not hidden by downscaling
+      this.sc = document.createElement('canvas'); this.sc.width = 256; this.sc.height = 256; this.scx = this.sc.getContext('2d', { willReadFrequently: true });
+      this.audioOk = false; this.decodeError = false;
+    }
+    attachAudio(ac, node) {
+      try {
+        this.an = ac.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0;
+        node.connect(this.an); this.sr = ac.sampleRate;
+        this.td = new Float32Array(this.an.fftSize); this.fd = new Float32Array(this.an.frequencyBinCount); this.audioOk = true;
+      } catch { this.audioOk = false; }
+    }
+    // t = seconds since recording/processing started; src = camera <video> or uploaded <video>
+    tick(t, src, sw, sh) {
+      this.renders++;
+      if (this.audioOk && t - this.lastA >= 0.05) { this.lastA = t; this.sampleAudio(t); }
+      if (src && sw && sh && t - this.lastV >= 0.25) { this.lastV = t; this.sampleVideo(t, src, sw, sh); }
+      this.dur = t;
+    }
+    sampleAudio(t) {
+      const an = this.an; an.getFloatTimeDomainData(this.td); an.getFloatFrequencyData(this.fd);
+      let sum = 0, peak = 0, clip = 0; for (const x of this.td) { sum += x * x; const ax = Math.abs(x); if (ax > peak) peak = ax; if (ax > 0.985) clip++; }
+      const rms = Math.sqrt(sum / this.td.length), db = 20 * Math.log10(rms + 1e-9);
+      const hz = this.sr / 2 / this.fd.length; let low = 0, sp = 0, tot = 0, lg = 0, n = 0;
+      for (let i = 1; i < this.fd.length; i++) {
+        const f = i * hz; if (f > 8000) break; const p = Math.pow(10, this.fd[i] / 10); tot += p;
+        if (f < 150) low += p; else if (f >= 300 && f <= 3400) { sp += p; lg += Math.log(p + 1e-30); n++; }
+      }
+      const flat = n && sp > 0 ? Math.exp(lg / n) / (sp / n) : 1;          // 0 = peaky (voice), 1 = hiss
+      this.a.push({ t, db, peak, clip: clip / this.td.length, low: tot ? low / tot : 0, esp: 10 * Math.log10(sp + 1e-30), flat });
+    }
+    sampleVideo(t, src, sw, sh) {
+      const { W, H, cx } = this, ar = W / H, sar = sw / sh;
+      let cw = sw, ch = sh; if (sar > ar) cw = sh * ar; else ch = sw / ar;           // same centre crop as the output video
+      try { cx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H); } catch { return; }
+      let d; try { d = cx.getImageData(0, 0, W, H).data; } catch { return; }
+      const N = W * H, gray = new Float32Array(N); let r = 0, gg = 0, b = 0, sum = 0, dark = 0, bright = 0;
+      let cSum = 0, cN = 0, eSum = 0, eN = 0, skin = 0, sN = 0;
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+        const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2], L = 0.299 * R + 0.587 * G + 0.114 * B;
+        gray[i] = L; r += R; gg += G; b += B; sum += L; if (L < 25) dark++; if (L > 245) bright++;
+        const centre = x > W * 0.25 && x < W * 0.75 && y > H * 0.2 && y < H * 0.8;
+        if (centre) { cSum += L; cN++; } else { eSum += L; eN++; }
+        if (x > W * 0.2 && x < W * 0.8 && y < H * 0.75) { // skin-tone share in the upper-middle (rough person cue)
+          const cb = 128 - 0.168736 * R - 0.331264 * G + 0.5 * B, cr = 128 + 0.5 * R - 0.418688 * G - 0.081312 * B;
+          sN++; if (cb > 77 && cb < 127 && cr > 135 && cr < 175 && L > 40) skin++;
+        }
+      }
+      // texture in the centre (subject priority)
+      let cMean = cSum / cN, cVar = 0, ln = 0;
+      for (let y = Math.floor(H * 0.2); y < H * 0.8; y++) for (let x = Math.floor(W * 0.2); x < W * 0.8; x++) { cVar += (gray[y * W + x] - cMean) ** 2; ln++; }
+      const cStd = Math.sqrt(cVar / ln);
+      // sharpness: variance of the Laplacian on the centre 40% of the picture, drawn at 256 px
+      let sharp = NaN;
+      try {
+        const side = Math.min(cw, ch) * 0.4, S2 = 256;
+        this.scx.drawImage(src, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, S2, S2);
+        const q = this.scx.getImageData(0, 0, S2, S2).data, g2 = new Float32Array(S2 * S2);
+        for (let i = 0; i < g2.length; i++) g2[i] = 0.299 * q[i * 4] + 0.587 * q[i * 4 + 1] + 0.114 * q[i * 4 + 2];
+        let l1 = 0, l2 = 0, n2 = 0;
+        for (let y = 1; y < S2 - 1; y++) for (let x = 1; x < S2 - 1; x++) { const i = y * S2 + x, v = 4 * g2[i] - g2[i - 1] - g2[i + 1] - g2[i - S2] - g2[i + S2]; l1 += v; l2 += v * v; n2++; }
+        sharp = l2 / n2 - (l1 / n2) ** 2;
+      } catch {}
+      // global motion: best shift of a 1/2-size frame against the previous one
+      const sw2 = W >> 1, sh2 = H >> 1, small = new Float32Array(sw2 * sh2);
+      for (let y = 0; y < sh2; y++) for (let x = 0; x < sw2; x++) small[y * sw2 + x] = gray[(y * 2) * W + x * 2];
+      let shift = null, diff = null;
+      if (this.prevSmall) {
+        const P = this.prevSmall, R = 5; let best = Infinity, bx = 0, by = 0;
+        for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+          let s = 0, n = 0;
+          for (let y = R; y < sh2 - R; y += 2) for (let x = R; x < sw2 - R; x += 2) { s += Math.abs(small[y * sw2 + x] - P[(y + dy) * sw2 + x + dx]); n++; }
+          s /= n; if (s < best) { best = s; bx = dx; by = dy; }
+        }
+        shift = { x: bx, y: by }; let dsum = 0; for (let i = 0; i < small.length; i++) dsum += Math.abs(small[i] - P[i]); diff = dsum / small.length;
+      }
+      this.prevSmall = small;
+      this.v.push({ t, mean: sum / N, dark: dark / N, bright: bright / N, centre: cSum / cN, edge: eSum / eN, sharp, cStd,
+        skin: sN ? skin / sN : 0, rgb: [r / N, gg / N, b / N], shift, diff, sw, sh });
+    }
+
+    finish(meta = {}) {
+      const c = this.cfg, th = c.th, P = {}, issues = [], critical = [];
+      const dur = Number.isFinite(meta.duration) ? meta.duration : (this.dur || 0);
+      const add = (param, severity, start, end, msg, tip) => issues.push({ param, severity, start, end, msg, tip: TIPS[tip] || tip });
+      const segs = (rows, pred, minLen = 1.5) => { // contiguous time ranges where pred is true
+        const out = []; let s = null, last = null;
+        for (const r of rows) { if (pred(r)) { if (s == null) s = r.t; last = r.t; } else if (s != null && r.t - last > 1) { out.push([s, last]); s = null; } }
+        if (s != null) out.push([s, last]); return out.filter(([a, b]) => b - a >= minLen || minLen === 0);
+      };
+      const range = (sg) => sg.slice(0, 3).map(([a, b]) => `${mmss(a)}–${mmss(b + 0.25)}`).join(', ');
+      const sev = (score) => (score < 2 ? 'major' : score < 3.5 ? 'moderate' : 'minor');
+
+      // ---------- audio ----------
+      const A = this.a.filter((r) => r.t > 0.6);
+      const speechReq = this.tdef.speech === 'required';
+      if (meta.noAudioTrack && !A.length) {
+        if (speechReq) { P.voice = { state: 'assessed', score: 1, note: 'No sound in the video' }; P.noise = { state: 'na' }; critical.push({ code: 'speech', action: 'rerecord', msg: 'Required speech is missing (the video has no sound).' }); add('voice', 'critical', 0, dur, 'The video has no sound.', 'voice_missing'); }
+        else { P.voice = { state: 'na' }; P.noise = { state: 'na' }; }
+      } else if (!this.audioOk || A.length < 20) {
+        P.voice = speechReq ? { state: 'unable', note: 'Audio could not be analysed on this phone' } : { state: 'na' };
+        P.noise = speechReq ? { state: 'unable', note: 'Audio could not be analysed on this phone' } : { state: 'na' };
+      } else {
+        // voiced = speech-band energy well above the quietest moments, with the peaky spectrum of a human voice
+        const floor = pct(A.map((r) => r.db), 0.1), espFloor = pct(A.map((r) => r.esp), 0.05);
+        const voiced = A.map((r) => r.db > -60 && ((r.esp > espFloor + 10 && r.flat < 0.3) || (r.flat < 0.08 && r.db > -45)));
+        const V = A.filter((_, i) => voiced[i]), U = A.filter((_, i) => !voiced[i]);
+        const sf = V.length / A.length;
+        if (!speechReq && sf < th.optionalSpeechFrac) { P.voice = { state: 'na', note: 'No narration (not required for this video type)' }; P.noise = { state: 'na' }; }
+        else {
+          const snr = !V.length ? (median(A.map((r) => r.db)) > -35 ? 0 : NaN) : U.length ? median(V.map((r) => r.esp)) - median(U.map((r) => r.esp)) : 40;
+          const lvl = median(V.map((r) => r.db)), clipFrac = V.length ? V.filter((r) => r.clip > 0.001).length / V.length : 0;
+          const iqr = V.length > 8 ? pct(V.map((r) => r.db), 0.85) - pct(V.map((r) => r.db), 0.15) : 0;
+          // long silent gaps inside the speech
+          let gaps = 0, lastV = null; A.forEach((r, i) => { if (voiced[i]) { if (lastV != null && r.t - lastV > 3) gaps++; lastV = r.t; } });
+          let vs = 5 - pen(lvl, th.voiceGoodDb, th.voicePoorDb, 2.6) - pen(clipFrac, 0.01, th.clipBad, 2) - pen(iqr, 14, 24, 0.8) - Math.min(1, gaps * 0.3) - pen(snr, 20, 5, 1.5); // noise masking the voice lowers clarity too
+          if (speechReq) vs -= pen(sf, th.speechGoodFrac, th.speechMinFrac, 1.5);
+          P.voice = { state: 'assessed', score: clamp(vs, 1, 5), metrics: { speechShare: +sf.toFixed(2), levelDb: +lvl.toFixed(1), clipping: +clipFrac.toFixed(3), gaps } };
+          if (speechReq && (sf < th.speechMinFrac || lvl < th.voicePoorDb - 6)) {
+            P.voice.score = Math.min(P.voice.score, 1.5);
+            critical.push({ code: 'speech', action: 'rerecord', msg: 'Required speech is inaudible.' });
+            add('voice', 'critical', 0, dur, 'The speaker\'s voice is too quiet or missing.', 'voice_missing');
+          } else if (lvl < th.voiceGoodDb - 4) add('voice', sev(P.voice.score), 0, dur, 'The speaker\'s voice is quiet.', 'voice_low');
+          if (clipFrac > 0.02) { const sg = segs(A, (r) => r.clip > 0.001, 0); add('voice', sev(P.voice.score), sg[0]?.[0] ?? 0, sg.at(-1)?.[1] ?? dur, `Distorted (clipping) audio${sg.length ? ' around ' + range(sg) : ''}.`, 'voice_clip'); }
+          if (gaps >= 2) add('voice', 'minor', 0, dur, `${gaps} long silent gaps in the testimonial.`, 'voice_gaps');
+          // noise
+          const isWind = (r, i) => !voiced[i] && r.low > 0.3 && (r.db > floor + 6 || r.db > -30);
+          const windFrac = A.filter(isWind).length / A.length;
+          let spikes = 0; for (let i = 1; i < A.length; i++) if (A[i].db - A[i - 1].db > 22 && A[i].peak > 0.7 && !voiced[i]) spikes++;
+          const ns = 5 - pen(snr, th.snrGood, th.snrPoor, 3.4) - pen(windFrac, 0.05, th.windBad, 1.8) - Math.min(0.8, spikes * 0.15);
+          P.noise = { state: 'assessed', score: clamp(ns, 1, 5), metrics: { snrDb: +snr.toFixed(1), wind: +windFrac.toFixed(2), handlingSpikes: spikes } };
+          if (windFrac > 0.08) { const sg = segs(A.map((r, i) => ({ t: r.t, w: isWind(r, i) })), (r) => r.w); add('noise', sev(P.noise.score), sg[0]?.[0] ?? 0, sg.at(-1)?.[1] ?? dur, `Wind noise detected${sg.length ? ' between ' + range(sg) : ''}.`, 'wind'); }
+          if (Number.isFinite(snr) && snr < th.snrGood - 8) add('noise', sev(P.noise.score), 0, dur, snr <= 1 ? 'Background noise is louder than the voice.' : `Background noise is close to the voice level (${snr.toFixed(0)} dB apart).`, 'noise');
+          if (spikes >= 3) add('noise', 'minor', 0, dur, 'Microphone handling noise detected.', 'handling');
+        }
+      }
+
+      // ---------- video ----------
+      const Vs = this.v;
+      if (Vs.length < 4) {
+        for (const k of ['sharpness', 'lighting', 'stability', 'framing']) P[k] = { state: 'unable', note: 'Too few frames to analyse' };
+      } else {
+        // sharpness
+        const sh = Vs.map((r) => r.sharp).filter(Number.isFinite), sMed = median(sh), severe = sh.filter((x) => x < th.sharpSevere).length / sh.length;
+        const blurFrac = sh.filter((x) => x < th.sharpPoor).length / sh.length;
+        P.sharpness = { state: 'assessed', score: clamp(5 - pen(sMed, th.sharpGood, th.sharpPoor, 3.4) - pen(blurFrac, 0.1, 0.6, 0.8), 1, 5), metrics: { median: Math.round(sMed), blurShare: +blurFrac.toFixed(2) } };
+        if (severe > th.severeBlurFrac) { critical.push({ code: 'blur', action: 'rerecord', msg: 'Most of the video is extremely blurred.' }); P.sharpness.score = Math.min(P.sharpness.score, 1.5); }
+        if (blurFrac > 0.15) { const sg = segs(Vs, (r) => r.sharp < th.sharpPoor); add('sharpness', severe > th.severeBlurFrac ? 'critical' : sev(P.sharpness.score), sg[0]?.[0] ?? 0, sg.at(-1)?.[1] ?? dur, `Out-of-focus footage${sg.length ? ' between ' + range(sg) : ''}.`, 'blur'); }
+        // lighting
+        const darkRows = Vs.filter((r) => r.centre < th.darkLuma || r.dark > 0.5), brightRows = Vs.filter((r) => r.centre > th.brightLuma || r.bright > 0.3);
+        const backRows = Vs.filter((r) => r.edge - r.centre > th.backlightDiff);
+        let jumps = 0; for (let i = 1; i < Vs.length; i++) if (Math.abs(Vs[i].mean - Vs[i - 1].mean) > 45) jumps++;
+        const rgb = [0, 1, 2].map((k) => median(Vs.map((r) => r.rgb[k]))), cast = Math.max(...rgb) / Math.max(1, Math.min(...rgb)) > 1.6;
+        const badL = (darkRows.length + brightRows.length) / Vs.length, backF = backRows.length / Vs.length;
+        const black = Vs.filter((r) => r.mean < 10).length / Vs.length;
+        P.lighting = { state: 'assessed', score: clamp(5 - pen(badL, 0.1, th.lightBadFrac, 3.2) - pen(backF, 0.2, 0.7, 1.2) - Math.min(0.8, jumps * 0.25) - (cast ? 0.5 : 0), 1, 5),
+          metrics: { centreLuma: Math.round(median(Vs.map((r) => r.centre))), badShare: +badL.toFixed(2), backlight: +backF.toFixed(2) } };
+        if (darkRows.length / Vs.length > 0.15 && black < 0.5) { const sg = segs(Vs, (r) => r.centre < th.darkLuma || r.dark > 0.5); add('lighting', sev(P.lighting.score), sg[0]?.[0] ?? 0, sg.at(-1)?.[1] ?? dur, `The subject is underexposed${sg.length ? ' between ' + range(sg) : ''}.`, 'dark'); }
+        if (brightRows.length / Vs.length > 0.15) add('lighting', sev(P.lighting.score), 0, dur, 'Parts of the picture are overexposed.', 'bright');
+        if (backF > 0.25) add('lighting', sev(P.lighting.score), 0, dur, 'Strong backlight: the subject is darker than the background.', 'backlight');
+        if (jumps >= 2) add('lighting', 'minor', 0, dur, `${jumps} sudden changes in brightness.`, 'exposure_jump');
+        if (cast) add('lighting', 'minor', 0, dur, 'Unnatural colour balance.', 'cast');
+        // stability: jitter = shift minus its local average (smooth pans are not shake)
+        const S = Vs.filter((r) => r.shift);
+        if (S.length >= 4) {
+          const jit = S.map((r, i) => { const w = S.slice(Math.max(0, i - 2), i + 3); const mx = w.reduce((a, q) => a + q.shift.x, 0) / w.length, my = w.reduce((a, q) => a + q.shift.y, 0) / w.length;
+            return { t: r.t, j: Math.hypot(r.shift.x - mx, r.shift.y - my) + (Math.abs(r.shift.x) >= 5 || Math.abs(r.shift.y) >= 5 ? 2 : 0) }; });
+          const shakeFrac = jit.filter((q) => q.j > th.shakePx).length / jit.length;
+          P.stability = { state: 'assessed', score: clamp(5 - pen(shakeFrac, 0.08, th.shakeBadFrac, 4), 1, 5), metrics: { shakeShare: +shakeFrac.toFixed(2) } };
+          if (shakeFrac > 0.12) { const sg = segs(jit, (q) => q.j > th.shakePx); add('stability', sev(P.stability.score), sg[0]?.[0] ?? 0, sg.at(-1)?.[1] ?? dur, `Excessive camera shake${sg.length ? ' between ' + range(sg) : ''}.`, 'shake'); }
+        } else P.stability = { state: 'unable', note: 'Too few frames' };
+        // framing (heuristic, no face model): subject texture in the centre, person cue for testimonials, format crop
+        const emptyFrac = Vs.filter((r) => r.cStd < th.emptyStd && r.sharp < th.sharpGood).length / Vs.length;
+        const skinMed = median(Vs.map((r) => r.skin)), sar = Vs[0].sw / Vs[0].sh;
+        const cropped = 1 - Math.min(sar / this.targetAR, this.targetAR / sar);
+        let fs = 5 - pen(emptyFrac, 0.15, th.emptyBadFrac, 2.5) - pen(cropped, 0.15, th.cropBad + 0.2, 1.2);
+        const personWeak = this.tdef.person && skinMed < th.skinMinFrac;
+        if (personWeak) fs -= 1.2;
+        P.framing = { state: 'assessed', score: clamp(fs, 1, 5), estimated: true, note: 'Estimated without a face model', metrics: { emptyShare: +emptyFrac.toFixed(2), personCue: +skinMed.toFixed(3), cropped: +cropped.toFixed(2) } };
+        if (emptyFrac > th.emptyBadFrac) { critical.push({ code: 'subject', action: 'review', msg: 'The intended subject may be missing or obscured (estimate).' }); add('framing', 'major', 0, dur, 'The centre of the frame looks empty or obscured.', 'empty'); }
+        else if (emptyFrac > 0.25) add('framing', 'moderate', 0, dur, 'The subject is not clearly in the centre for part of the video.', 'empty');
+        if (personWeak) add('framing', 'moderate', 0, dur, 'The speaker may not be visible in the frame (estimate).', 'person');
+        if (cropped > th.cropBad) add('framing', 'moderate', 0, dur, `${Math.round(cropped * 100)}% of the camera picture is cut off for this format.`, 'crop');
+        // frozen / black frames feed technical
+        this.frozen = segs(Vs.filter((r) => r.diff != null), (r) => r.diff < 0.02, 2.5); this.black = black;
+      }
+
+      // ---------- technical ----------
+      const res = Math.min(meta.width || 0, meta.height || 0), fps = meta.fps || 0;
+      const rfps = this.dur > 2 ? this.renders / this.dur : 0;
+      const frozenS = (this.frozen || []).reduce((a, [x, y]) => a + (y - x), 0);
+      let ts = 5;
+      if (res) ts -= res >= 1000 ? 0 : res >= 700 ? 0.7 : res >= 470 ? 1.8 : 2.8;
+      if (fps) ts -= fps >= 24 ? 0 : fps >= 15 ? 1 : 2;
+      if (rfps && rfps < c.th.minRenderFps) ts -= rfps < 12 ? 1.5 : 0.8;
+      if (meta.webm) ts -= 0.5;
+      if (dur < th.minDuration && !meta.decodeError) ts -= 1.5;
+      ts -= pen(frozenS / Math.max(dur, 1), 0.03, 0.3, 1.5) + pen(this.black || 0, 0.05, 0.4, 2);
+      P.technical = { state: res || fps || rfps ? 'assessed' : 'unable', score: clamp(ts, 1, 5),
+        metrics: { width: meta.width || null, height: meta.height || null, fps: fps ? Math.round(fps) : null, renderFps: rfps ? Math.round(rfps) : null, duration: +dur.toFixed(1), output: meta.codec || null },
+        note: 'Audio–video sync is not measured on the phone' };
+      if (res && res < 700) add('technical', 'moderate', 0, dur, `Low resolution (${meta.width}×${meta.height}).`, 'lowres');
+      if ((fps && fps < 20) || (rfps && rfps < c.th.minRenderFps)) add('technical', 'moderate', 0, dur, `Low frame rate (${Math.round(fps || rfps)} fps).`, 'lowfps');
+      if (meta.webm) add('technical', 'minor', 0, dur, 'Saved as WebM instead of MP4.', 'format');
+      if (dur < th.minDuration && !meta.decodeError) add('technical', 'moderate', 0, dur, `Very short video (${dur.toFixed(0)} s).`, 'short');
+      (this.frozen || []).slice(0, 3).forEach(([a, b]) => add('technical', 'moderate', a, b, `Frozen picture between ${mmss(a)}–${mmss(b)}.`, 'frozen'));
+      if ((this.black || 0) > 0.05) add('technical', (this.black > 0.5 ? 'critical' : 'moderate'), 0, dur, 'Black frames detected.', 'black');
+      if (meta.decodeError) { critical.push({ code: 'corrupt', action: 'rerecord', msg: 'The video is corrupted or cannot be played.' }); add('technical', 'critical', 0, 0, 'The video could not be played.', 'corrupt'); P.technical.score = 1; }
+      if ((this.black || 0) > 0.5) critical.push({ code: 'black', action: 'rerecord', msg: 'Most of the video is black.' });
+
+      P.content = { state: 'pending', note: 'Rated by the marketing team on the dashboard' };
+      const result = { version: c.version, type: this.type, params: P, critical, issues: issues.sort((x, y) => sevRank(y.severity) - sevRank(x.severity)).slice(0, 12), tech: P.technical.metrics, analysedAt: new Date().toISOString() };
+      return Object.assign(result, evaluate(result, c));
+    }
+  }
+  const sevRank = (s) => ({ critical: 4, major: 3, moderate: 2, minor: 1 }[s] || 0);
+
+  // Weighted score over assessed parameters; content joins once an admin rates it.
+  function evaluate(r, cfg, contentScore) {
+    const c = merge(cfg), P = r.params; let sw = 0, sum = 0; const unableReq = [];
+    if (contentScore != null) P.content = { state: 'assessed', score: contentScore, by: 'admin' };
+    for (const [k] of PARAMS) {
+      const p = P[k]; if (!p) continue; const w = +c.weights[k] || 0;
+      if (p.state === 'assessed') { sw += w; sum += w * p.score; }
+      else if (p.state === 'unable') unableReq.push(k);
+    }
+    const score = sw ? sum / sw : null;
+    const cls = score == null ? 'Unable to assess' : score >= c.classes.excellent ? 'Excellent' : score >= c.classes.good ? 'Good' : score >= c.classes.average ? 'Average' : score >= c.classes.poor ? 'Poor' : 'Very Poor';
+    const crit = r.critical || [];
+    let action = score == null ? 'review' : score >= c.phone.approveAt ? 'approved' : score >= c.phone.reviewAt ? 'review' : 'rerecord';
+    if (crit.some((x) => x.action === 'rerecord')) action = 'rerecord';
+    else if (crit.length && action === 'approved') action = 'review';
+    if (unableReq.length && action === 'approved') action = 'review';
+    // one very weak parameter (e.g. very dark or very shaky) is not auto-approved even if the average is high
+    const weak = PARAMS.filter(([k]) => P[k]?.state === 'assessed' && P[k].score < (c.phone.minParam ?? 0)).map(([k]) => k);
+    if (weak.length && action === 'approved') action = 'review';
+    const provisional = P.content?.state !== 'assessed' || unableReq.length > 0;
+    return { score: score == null ? null : +score.toFixed(3), cls, action, provisional, unable: unableReq, weak };
+  }
+  const STATUS = { approved: 'QC Approved', review: 'Manual Review', rerecord: 'Re-record needed' };
+  const label = (k) => (PARAMS.find((p) => p[0] === k) || [k, k])[1];
+  const colour = (s) => (s == null ? 'grey' : s >= 4 ? 'green' : s >= 3 ? 'amber' : 'red');
+  g.NSLQC = { DEFAULTS, PARAMS, Analyzer, evaluate, merge, STATUS, label, colour, mmss };
+})(typeof window !== 'undefined' ? window : self);
 
 </script>
 <script>
@@ -3595,10 +4041,10 @@ const LS = {
 const S = Object.assign({
   token: null, mdo: null, boot: null,
   state: null, crop: null, productId: null, orientation: 'landscape', language: null,
-  tickerOn: false, farmer: { name: '', village: '', taluka: '', district: '', state: '', phone: '' },
+  vtype: 'farmer', tickerOn: false, farmer: { name: '', village: '', taluka: '', district: '', state: '', phone: '' },
   facing: 'environment',
 }, LS.get('nsl.setup', {}), { token: LS.get('nsl.token'), mdo: LS.get('nsl.mdo'), boot: LS.get('nsl.boot') });
-const saveSetup = () => LS.set('nsl.setup', { state: S.state, crop: S.crop, productId: S.productId, varietyId: S.varietyId, orientation: S.orientation, language: S.language, tickerOn: S.tickerOn, farmer: S.farmer, facing: S.facing });
+const saveSetup = () => LS.set('nsl.setup', { state: S.state, crop: S.crop, productId: S.productId, varietyId: S.varietyId, orientation: S.orientation, language: S.language, vtype: S.vtype, tickerOn: S.tickerOn, farmer: S.farmer, facing: S.facing });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function show(id) { document.querySelectorAll('.scr').forEach((s) => (s.hidden = s.id !== 'scr-' + id)); window.scrollTo(0, 0); }
@@ -3671,6 +4117,10 @@ function renderSetup() {
     $('#sel-variety').innerHTML = '<option value="">Not specified</option>' + all.map((p) => `<option value="${p.id}" ${p.id === S.varietyId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   }
   $('#packet-hint').textContent = list.length ? 'Tap the packet the farmer used, or Skip to record without one.' : 'No packet images for this crop yet — the video will be recorded without a packet.';
+  // video type (decides which QC checks apply)
+  const types = qcCfg().types; if (!types[S.vtype]) S.vtype = 'farmer';
+  const typeOpts = Object.entries(types).map(([k, t]) => `<option value="${k}" ${k === S.vtype ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+  $('#sel-vtype').innerHTML = typeOpts; $('#up-vtype').innerHTML = typeOpts;
   // orientation
   document.querySelectorAll('.or-opt').forEach((b2) => b2.setAttribute('aria-checked', b2.dataset.o === S.orientation));
   // languages: only those with a jacket uploaded for this orientation
@@ -3705,6 +4155,8 @@ async function updatePreview() {
 $('#sel-state').addEventListener('change', (e) => { S.state = e.target.value; renderSetup(); warmAssets(); });
 $('#crop-chips').addEventListener('click', (e) => { const c = e.target.closest('[data-crop]'); if (c) { S.crop = c.dataset.crop; renderSetup(); } });
 $('#packet-grid').addEventListener('click', (e) => { const c = e.target.closest('[data-pid]'); if (c) { S.productId = c.dataset.pid === 'none' ? 'none' : Number(c.dataset.pid); renderSetup(); } });
+$('#sel-vtype').addEventListener('change', (e) => { S.vtype = e.target.value; saveSetup(); });
+$('#up-vtype').addEventListener('change', (e) => { S.vtype = e.target.value; saveSetup(); $('#sel-vtype').value = S.vtype; });
 $('#sel-variety').addEventListener('change', (e) => { S.varietyId = e.target.value ? Number(e.target.value) : null; saveSetup(); });
 document.querySelectorAll('.or-opt').forEach((b) => b.addEventListener('click', () => { S.orientation = b.dataset.o; renderSetup(); }));
 $('#sel-lang').addEventListener('change', (e) => { S.language = e.target.value; renderSetup(); });
@@ -3726,6 +4178,12 @@ const cv = $('#cv');
 const camVideo = document.createElement('video'); camVideo.muted = true; camVideo.playsInline = true; camVideo.setAttribute('playsinline', '');
 const E = { stream: null, comp: null, raf: 0, phase: 'idle', W: 0, H: 0, rec: null, chunks: [], ac: null, dest: null, micGain: null, recStart: 0 };
 const VIDEO_BPS = 3_000_000, MAX_SECS = 120; // per-video quality and length cap
+const qcCfg = () => NSLQC.merge(S.boot?.qc);
+// QC runs alongside the compositor: it samples the same frames and sound that go into the video
+function startQc(audioNode) {
+  E.qa = new NSLQC.Analyzer(S.boot?.qc, { type: S.vtype, orientation: S.orientation });
+  try { if (audioNode) E.qa.attachAudio(E.ac, audioNode); } catch {}
+}
 const tickerText = () => (S.tickerOn ? NSLComposer.tickerTextOf(S.farmer) : '');
 async function buildLayers() {
   const prod = S.boot.products.find((p) => p.id === S.productId);
@@ -3739,6 +4197,7 @@ function frame(now) {
   if (E.phase === 'upload-ready' || E.phase === 'upload') { uploadFrame(now); return; }
   E.comp.drawLive(camVideo.readyState >= 2 ? camVideo : null, camVideo.videoWidth, camVideo.videoHeight, now);
   if (E.phase === 'rec') {
+    E.qa?.tick((now - E.recStart) / 1000, camVideo.readyState >= 2 ? camVideo : null, camVideo.videoWidth, camVideo.videoHeight);
     const s = Math.floor((now - E.recStart) / 1000);
     $('#rec-time b').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     if (!E.thumb && now - E.recStart > 1200) { E.thumb = 'pending'; NSLComposer.thumbOf(E.comp).then((b) => (E.thumb = b)); }
@@ -3814,7 +4273,9 @@ async function startRec() {
     await E.ac.resume();
     E.dest = E.ac.createMediaStreamDestination();
     E.micGain = E.ac.createGain(); E.micGain.gain.value = 1; E.micGain.connect(E.dest);
-    if (E.stream.getAudioTracks().length) E.ac.createMediaStreamSource(new MediaStream(E.stream.getAudioTracks())).connect(E.micGain);
+    let micSrc = null;
+    if (E.stream.getAudioTracks().length) { micSrc = E.ac.createMediaStreamSource(new MediaStream(E.stream.getAudioTracks())); micSrc.connect(E.micGain); }
+    startQc(micSrc); E.qcNoAudio = !micSrc;
     const out = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...E.dest.stream.getAudioTracks()]);
     const mimeType = NSLComposer.pickMime();
     E.rec = new MediaRecorder(out, { mimeType, videoBitsPerSecond: VIDEO_BPS, audioBitsPerSecond: 128_000 });
@@ -3851,8 +4312,20 @@ async function saveRecording() {
     has_ticker: !!E.comp?.ticker, farmer: S.tickerOn ? { ...S.farmer } : {}, duration: Math.round(E.duration * 10) / 10,
     recorded_at: new Date().toISOString(), mime: type, codec: E.rec.mimeType, source: E.source || 'camera',
   };
+  meta.video_type = S.vtype;
+  let qc = null;
+  try {
+    const src = E.source === 'upload' ? upVideo : camVideo, tr = E.stream?.getVideoTracks?.()[0];
+    let fps = tr?.getSettings?.().frameRate || 0;
+    if (E.source === 'upload') { const q = upVideo.getVideoPlaybackQuality?.(); fps = q && E.duration > 1 ? q.totalVideoFrames / E.duration : 0; }
+    qc = E.qa?.finish({ duration: E.duration, width: src.videoWidth, height: src.videoHeight, fps, codec: type, webm: !/mp4/.test(type),
+      noAudioTrack: E.qcNoAudio, decodeError: E.qcDecodeError || (E.source === 'upload' && E.duration < 0.5) }) || null;
+  } catch (e) { console.warn('QC failed', e); }
+  E.qa = null;
+  if (qc) { meta.qc = qc; meta.qc_score = qc.score; meta.qc_status = qc.action; }
   const rec = { id, meta, blob, thumb: E.thumb instanceof Blob ? E.thumb : null, status: 'queued', createdAt: Date.now() };
-  try { await Q.put(rec); } catch (e) { toast('Phone storage is full — download this video now. ' + e.message, 6000); }
+  // Re-record results are not uploaded: the MDO is asked to shoot again
+  if (qc?.action !== 'rerecord') { try { await Q.put(rec); } catch (e) { toast('Phone storage is full — download this video now. ' + e.message, 6000); } }
   cancelAnimationFrame(E.raf);
   E.stream?.getTracks().forEach((t) => t.stop()); E.stream = null;
   E.wake?.release?.().catch(() => {}); E.wake = null;
@@ -3910,9 +4383,9 @@ function renderUpPanel() {
   const list = S.crop ? productsFor(S.state, S.crop).filter((p) => p.packshot).sort((a, z) => a.name.localeCompare(z.name)) : [];
   $('#up-packs').innerHTML = `<button type="button" class="up-pk" role="radio" data-pid="none" aria-checked="${S.productId === 'none'}"><span class="none">No packet</span>Skip</button>`
     + list.map((p) => `<button type="button" class="up-pk" role="radio" data-pid="${p.id}" aria-checked="${p.id === S.productId}"><img src="${esc(p.packshot)}" alt="">${esc(p.name)}</button>`).join('');
-  const tk = NSLComposer.tickerTextOf(S.farmer);
-  $('#up-tk').checked = S.tickerOn && !!tk; $('#up-tk').disabled = !tk;
-  $('#up-tk-txt').textContent = tk ? '— ' + tk.replace(/\s+•\s+/g, ', ') : '— add farmer details on the previous screen';
+  $('#up-tk').checked = S.tickerOn; $('#up-tk-txt').textContent = S.tickerOn ? '' : '(optional)';
+  $('#up-farmer').hidden = !S.tickerOn;
+  document.querySelectorAll('#up-farmer input').forEach((i) => { if (document.activeElement !== i) i.value = S.farmer[i.dataset.k] || ''; });
   $('#up-go').disabled = !S.language;
 }
 async function upChanged() { saveSetup(); renderSetup(); renderUpPanel(); try { await buildLayers(); } catch (e) { toast(e.message); } }
@@ -3920,9 +4393,20 @@ $('#up-lang').addEventListener('change', (e) => { S.language = e.target.value; u
 $('#up-crop').addEventListener('change', (e) => { S.crop = e.target.value; S.productId = null; upChanged(); });
 $('#up-packs').addEventListener('click', (e) => { const c = e.target.closest('[data-pid]'); if (!c) return; S.productId = c.dataset.pid === 'none' ? 'none' : Number(c.dataset.pid); upChanged(); });
 $('#up-tk').addEventListener('change', (e) => { S.tickerOn = e.target.checked; $('#tk-on').checked = S.tickerOn; $('#tk-fields').hidden = !S.tickerOn; upChanged(); });
+// farmer details typed on the upload screen: kept in sync with the setup screen, preview refreshes as they type
+let upTkT;
+$('#up-farmer').addEventListener('input', (e) => {
+  const k = e.target.dataset.k; if (!k) return;
+  S.farmer[k] = e.target.value; const f = document.querySelector(`#tk-fields input[data-k="${k}"]`); if (f) f.value = e.target.value;
+  saveSetup(); clearTimeout(upTkT); upTkT = setTimeout(() => buildLayers().catch(() => {}), 350);
+});
 function uploadFrame(now) {
   E.comp.drawLive(upVideo.readyState >= 2 ? upVideo : null, upVideo.videoWidth, upVideo.videoHeight, now);
   if (E.phase !== 'upload') return;
+  E.qa?.tick(upVideo.currentTime, upVideo.readyState >= 2 ? upVideo : null, upVideo.videoWidth, upVideo.videoHeight);
+  // a video that stops advancing for 8 s is treated as damaged
+  if (upVideo.currentTime !== E.upLastT) { E.upLastT = upVideo.currentTime; E.upLastMove = now; }
+  else if (!document.hidden && now - E.upLastMove > 8000) { if (upVideo.currentTime < 0.5) failDamaged(); else { E.qcDecodeError = true; endUpload(); } return; }
   const lim = Math.min(Number.isFinite(upVideo.duration) ? upVideo.duration : MAX_SECS, MAX_SECS);
   $('#busy-msg').textContent = `Adding brand jacket… ${Math.min(99, Math.round(upVideo.currentTime / lim * 100))}%`;
   if (!E.thumb && upVideo.currentTime > 1.2) { E.thumb = 'pending'; NSLComposer.thumbOf(E.comp).then((b) => (E.thumb = b)); }
@@ -3939,6 +4423,8 @@ async function startUpload() {
     if (!upVideo._src) upVideo._src = E.ac.createMediaElementSource(upVideo); // the video's sound goes only into the recording
     try { upVideo._src.disconnect(); } catch {}
     upVideo._src.connect(E.micGain);
+    startQc(upVideo._src); E.qcNoAudio = false; E.qcDecodeError = false; E.upLastT = -1; E.upLastMove = performance.now();
+    upVideo.onerror = () => { if (E.phase === 'upload' && upVideo.currentTime < 0.5) failDamaged(); else { E.qcDecodeError = true; endUpload(); } };
     upVideo.pause(); upVideo.currentTime = 0;
     await new Promise((r) => { upVideo.onseeked = r; setTimeout(r, 800); });
     const out = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...E.dest.stream.getAudioTracks()]);
@@ -3946,11 +4432,22 @@ async function startUpload() {
     E.chunks = []; E.rec.ondataavailable = (ev) => ev.data.size && E.chunks.push(ev.data);
     E.rec.onstop = saveRecording;
     E.rec.start(1000);
-    await upVideo.play();
-  } catch (err) { $('#up-go').disabled = false; toast('Could not process the video: ' + err.message, 5000); return; }
-  E.phase = 'upload'; E.recStart = performance.now(); E.thumb = null; E.t0 = performance.now();
+    E.phase = 'upload'; E.recStart = performance.now(); E.thumb = null; E.t0 = performance.now();
+    // a damaged file can load its header but never play: give it 6 seconds
+    const played = await Promise.race([upVideo.play().then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 6000))]);
+    if (!played || upVideo.error) { failDamaged(); return; }
+  } catch (err) { E.phase = 'upload-ready'; $('#up-go').disabled = false; toast('Could not process the video: ' + err.message, 5000); return; }
   $('#up-panel').hidden = true; $('#busy').hidden = false; $('#busy-msg').textContent = 'Adding brand jacket… 0%'; $('#cam-back').disabled = true;
   try { E.wake = await navigator.wakeLock?.request('screen'); } catch {}
+}
+// The chosen file cannot be played: no branded video is made; the QC card explains why
+function failDamaged() {
+  try { upVideo.pause(); } catch {}
+  if (E.rec) { E.rec.onstop = null; try { E.rec.state !== 'inactive' && E.rec.stop(); } catch {} }
+  const qc = E.qa?.finish({ duration: 0, width: upVideo.videoWidth, height: upVideo.videoHeight, decodeError: true }) || null; E.qa = null;
+  E.wake?.release?.().catch(() => {}); E.wake = null; cancelAnimationFrame(E.raf);
+  const meta = { id: 'damaged', source: 'upload', recorded_at: new Date().toISOString(), variety: 'video', qc, qc_status: 'rerecord' };
+  resetCamUi(); showResult({ id: 'damaged', meta, blob: new Blob([], { type: 'video/mp4' }) });
 }
 function endUpload() {
   if (E.phase !== 'upload') return;
@@ -3976,15 +4473,50 @@ const fileName = (rec) => {
 let resUrl, resRec;
 function showResult(rec) {
   resRec = rec; if (resUrl) URL.revokeObjectURL(resUrl); resUrl = URL.createObjectURL(rec.blob);
-  $('#res-video').src = resUrl; const a = $('#res-dl'); a.href = resUrl; a.download = fileName(rec);
+  $('#res-video').src = resUrl; $('#res-video').hidden = !rec.blob.size; const a = $('#res-dl'); a.href = resUrl; a.download = fileName(rec);
   const mp4 = /mp4/.test(rec.blob.type), h264 = /avc1|h264/i.test(rec.meta.codec || '') || (mp4 && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   a.textContent = mp4 ? 'Download MP4' : 'Download video';
   $('#res-note').textContent = `${(rec.blob.size / 1048576).toFixed(1)} MB · kept on this phone until it uploads. ` + (h264 ? ''
     : 'This browser records in a format WhatsApp may not open. Update Chrome for MP4 that opens in WhatsApp.');
   const file = new File([rec.blob], fileName(rec), { type: rec.blob.type });
-  $('#res-share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
   $('#res-share').onclick = () => navigator.share({ files: [file], title: 'Nuziveedu Seeds farmer testimonial' }).catch(() => {});
+  // QC gating: approved → download/share; manual review → uploads, no download; re-record → shoot again only
+  const qc = rec.meta.qc, act = qc?.action || 'approved', upl = rec.meta.source === 'upload';
+  renderQcCard(qc);
+  $('#res-title').textContent = act === 'approved' ? 'Video ready' : act === 'review' ? 'Sent for manual review' : 'Please record again';
+  a.hidden = act !== 'approved';
+  $('#res-share').hidden = act !== 'approved' || !(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('#res-up').hidden = act === 'rerecord';
+  const why = !qc ? '' : qc.critical?.length ? qc.critical[0].msg + ' ' : qc.weak?.length ? `${qc.weak.map(NSLQC.label).join(', ')} scored very low. `
+    : qc.unable?.length ? 'Some checks could not be measured on this phone. ' : qc.score != null && qc.score < 4 ? 'Quality is below 4/5. ' : '';
+  if (act === 'review') $('#res-note').textContent = why + 'Download is turned off; the marketing team will approve or reject this video. ' + $('#res-note').textContent;
+  if (act === 'approved') $('#res-video').removeAttribute('controlsList'); else $('#res-video').setAttribute('controlsList', 'nodownload');
+  if (act === 'rerecord') $('#res-note').textContent = 'This video is not uploaded and is not saved on the phone. Fix the issues above and record again.';
+  $('#res-again').textContent = act === 'rerecord' ? (upl ? 'Choose another video' : 'Shoot again') : upl ? 'Upload another video' : 'Record another testimonial';
+  $('#res-again').className = 'btn big ' + (act === 'rerecord' ? 'primary' : 'ghost');
   show('result'); updateResultStatus();
+}
+const stars = (s) => { const n = Math.round((s || 0) * 2) / 2; return '★'.repeat(Math.floor(n)) + (n % 1 ? '⯪' : '') + '☆'.repeat(5 - Math.ceil(n)); };
+function renderQcCard(qc) {
+  const box = $('#qc-card'); if (!qc) { box.hidden = true; return; }
+  const col = qc.action === 'approved' ? 'green' : qc.action === 'review' ? 'amber' : 'red';
+  const head = qc.score == null ? 'Quality could not be measured' : `${qc.score.toFixed(1)} / 5`;
+  const rows = NSLQC.PARAMS.filter(([k]) => k !== 'content').map(([k, lbl]) => {
+    const p = qc.params[k] || {};
+    const val = p.state === 'assessed' ? `<b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? '<small>est.</small>' : ''}` : p.state === 'na' ? '<small>N/A</small>' : '<small>Not measured</small>';
+    return `<li><span>${esc(lbl)}</span>${val}</li>`;
+  }).join('');
+  const t = qc.tech || {};
+  const tech = [t.width && `${t.width}×${t.height}`, t.fps && `${t.fps} fps`, t.duration != null && `${Math.round(t.duration)} s`].filter(Boolean).join(' · ');
+  const crit = (qc.critical || []).map((c) => `<li class="sev-critical"><b>${esc(c.msg)}</b></li>`).join('');
+  const iss = (qc.issues || []).filter((i) => i.severity !== 'critical').slice(0, 5).map((i) => `<li class="sev-${i.severity}"><b>${esc(i.msg)}</b><span>${esc(i.tip || '')}</span></li>`).join('');
+  box.className = 'qc-card ' + col; box.hidden = false;
+  box.dataset.score = qc.score ?? ''; box.dataset.action = qc.action;
+  box.innerHTML = `<div class="qc-head"><span class="qc-stars">${stars(qc.score)}</span><b>${head}</b><span class="qc-badge">${esc(NSLQC.STATUS[qc.action])}</span></div>
+    <p class="qc-sub">${esc(qc.cls)}${tech ? ' · ' + esc(tech) : ''} · checked on this phone</p>
+    ${crit || iss ? `<ul class="qc-issues">${crit}${iss}</ul>` : '<p class="qc-ok">No problems found.</p>'}
+    <details><summary>Score details</summary><ul class="qc-params">${rows}</ul>
+    <p class="qc-sub">Content relevance (15%) is checked by the marketing team. Framing is an estimate.</p></details>`;
 }
 async function updateResultStatus(p) {
   if (!resRec || $('#scr-result').hidden && p == null) return;
@@ -3993,7 +4525,12 @@ async function updateResultStatus(p) {
     : r.status === 'failed' ? 'Upload failed: ' + (r.error || '') + ' — will retry' : navigator.onLine ? 'Waiting to upload…' : 'Saved offline — uploads when signal returns';
 }
 $('#res-back').addEventListener('click', () => { renderSetup(); show('setup'); });
-$('#res-again').addEventListener('click', () => { renderSetup(); show('setup'); });
+$('#res-again').addEventListener('click', () => {
+  const act = resRec?.meta.qc?.action;
+  if (act === 'rerecord' && resRec.meta.source === 'upload') { renderSetup(); show('setup'); $('#file-vid').click(); return; }
+  if (act === 'rerecord') { renderSetup(); openCamera(); return; }
+  renderSetup(); show('setup');
+});
 
 // ---------------- queue / sync ----------------
 async function refreshQueueBadge() { try { const all = await Q.all(); const pend = all.filter((r) => r.status !== 'uploaded').length; $('#queue-count').textContent = pend ? `${pend} to upload ·` : all.length; } catch {} }
@@ -4011,7 +4548,7 @@ async function renderQueue(activeId, prog) {
     return `<div class="qi ${r.meta.orientation === 'portrait' ? 'p' : ''}"><img src="${t}" alt=""><div><b>${esc(r.meta.variety)}</b>
       <small>${esc(r.meta.crop)} · ${esc(r.meta.language)} · ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${r.meta.farmer?.name ? ' · ' + esc(r.meta.farmer.name) : ''}</small>
       ${r.error && r.status !== 'uploaded' ? `<small style="color:var(--red)">${esc(r.error)}</small>` : ''}</div>
-      <span class="st ${r.status}">${label[r.status]}${pct}</span>${v ? `<a class="dl" href="${v}" download="${esc(fileName(r))}">Save</a>` : ''}</div>`;
+      <span class="st ${r.status}">${label[r.status]}${pct}</span>${r.meta.qc_status === 'review' ? '<span class="st review">QC review</span>' : v ? `<a class="dl" href="${v}" download="${esc(fileName(r))}">Save</a>` : ''}</div>`;
   }).join('') : '<p class="empty">No videos yet. Recorded testimonials appear here and upload automatically.</p>';
 }
 async function sync() {
@@ -4052,7 +4589,7 @@ setInterval(sync, 60000);
 </script>
 <script>
 const CLOUD_MODE = true;
-const ADMIN_HASHES = ['admin', 'setup', 'overview', 'videos', 'assets', 'mdos'];
+const ADMIN_HASHES = ['admin', 'setup', 'overview', 'videos', 'qcset', 'assets', 'mdos'];
 /* NSL testimonials — Marketing Admin Dashboard */
 function initAdmin() {
 const $ = (s, r = document) => r.querySelector(s);
@@ -4085,13 +4622,13 @@ $('#login-form').addEventListener('submit', async (e) => {
 $('#logout').addEventListener('click', async () => { await api('/api/admin/logout', { method: 'POST' }).catch(() => {}); showLogin(); });
 
 // ---------- routing ----------
-const VIEWS = ['setup', 'overview', 'videos', 'assets', 'mdos'];
+const VIEWS = ['setup', 'overview', 'videos', 'qcset', 'assets', 'mdos'];
 function route() {
   if (!ADMIN_HASHES.includes(location.hash.slice(1))) return;
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'setup';
   VIEWS.forEach((k) => ($('#v-' + k).hidden = k !== v));
   $$('.side nav a').forEach((a) => (a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  ({ setup: loadSetup, overview: loadOverview, videos: () => loadVideos(true), assets: loadAssets, mdos: loadMdos })[v]();
+  ({ setup: loadSetup, overview: loadOverview, videos: () => loadVideos(true), qcset: loadQcSettings, assets: loadAssets, mdos: loadMdos })[v]();
 }
 addEventListener('hashchange', route);
 
@@ -4119,12 +4656,13 @@ async function loadOverview() {
     ['Top performing state', ts ? esc(ts.k) : '—', ts ? `${fmtN(ts.n)} videos` : 'No videos yet'],
     ['Top crop', tc ? esc(tc.k) : '—', tc ? `${fmtN(tc.n)} videos` : 'No videos yet'],
     ['Pending QC', fmtN(s.pending), s.pending ? '<a href="#videos" data-pending>Review now →</a>' : 'All reviewed'],
+    ['Average QC score', s.avgQc != null ? `${s.avgQc.toFixed(2)}<small> / 5</small>` : '—', s.needContent ? `<a href="#videos" data-content>${fmtN(s.needContent)} need a content rating →</a>` : (s.byAutoQc || []).map((x) => `${fmtN(x.n)} ${x.k === 'approved' ? 'QC approved' : 'manual review'}`).join(' · ') || 'Phone QC results appear here'],
   ].map(([l, v, sub]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`).join('');
   const bars = (rows) => { const m = Math.max(1, ...rows.map((r) => r.n)); return rows.length ? rows.map((r) => `<div class="bar"><span>${esc(r.k || 'Unknown')}</span><i style="width:${(r.n / m * 100).toFixed(1)}%"></i><b>${fmtN(r.n)}</b></div>`).join('') : '<div class="empty">No videos in this period.</div>'; };
   $('#ch-state').innerHTML = bars(s.byState); $('#ch-crop').innerHTML = bars(s.byCrop); $('#ch-crop').classList.add('crop');
   dayData = s.byDay; drawDays();
 }
-$('#kpis').addEventListener('click', (e) => { if (e.target.closest('[data-pending]')) { $('#filters').qc.value = 'Pending'; } });
+$('#kpis').addEventListener('click', (e) => { if (e.target.closest('[data-pending]')) { $('#filters').qc.value = 'Pending'; } if (e.target.closest('[data-content]')) { $('#filters').aqc.value = 'content'; } });
 const figDay = $('#ch-day');
 function drawDays() {
   const W = figDay.clientWidth, H = figDay.clientHeight;
@@ -4145,6 +4683,7 @@ function fillFilters() {
   fm.state.innerHTML = opt('', 'All states') + F.states.map((s) => opt(s)).join('');
   fm.crop.innerHTML = opt('', 'All crops') + F.crops.map((s) => opt(s)).join('');
   fm.language.innerHTML = opt('', 'All jackets') + F.languages.map((s) => opt(s)).join('');
+  fm.vtype.innerHTML = opt('', 'All video types') + Object.entries(NSLQC.DEFAULTS.types).map(([k, t]) => opt(k, t.label)).join('');
   cascade();
 }
 function cascade() {
@@ -4157,7 +4696,13 @@ function cascade() {
   const vs = [...new Set(F.varieties.filter((v) => !cr || v.crop === cr).map((v) => v.name))].sort();
   fm.variety.innerHTML = opt('', 'All varieties') + vs.map((v) => opt(v)).join(''); fm.variety.value = vs.includes(va) ? va : '';
 }
-const qs = () => { const p = new URLSearchParams(); for (const [k, v] of new FormData(fm)) if (v) p.set(k, v); return p; };
+const qs = () => {
+  const p = new URLSearchParams(); for (const [k, v] of new FormData(fm)) if (v) p.set(k, v);
+  if (p.get('band')) { const [lo, hi] = p.get('band').split('-'); p.delete('band'); if (lo) p.set('minq', lo); if (hi) p.set('maxq', hi); }
+  return p;
+};
+const vScore = (v) => v.final_qc_score ?? v.auto_qc_score;
+const scoreBadge = (v) => { const sc = vScore(v); if (sc == null) return ''; return `<span class="aq ${NSLQC.colour(sc)}" title="Phone QC${v.content_score == null ? ' (content not rated yet)' : ''}">★ ${sc.toFixed(1)}${v.content_score == null ? '*' : ''}</span>`; };
 let qT;
 fm.addEventListener('change', (e) => { if (['state', 'district', 'crop'].includes(e.target.name)) cascade(); loadVideos(true); });
 fm.addEventListener('input', (e) => { if (e.target.name === 'q') { clearTimeout(qT); qT = setTimeout(() => loadVideos(true), 300); } });
@@ -4180,7 +4725,7 @@ function renderGallery() {
     <span class="qc ${esc(v.qc_status)}">${v.qc_status === 'Featured' ? '★ ' : ''}${esc(v.qc_status)}</span>
     <button class="th" data-open="${i}" aria-label="Preview video">${v.thumb_url ? `<img src="${v.thumb_url}" alt="" loading="lazy">` : ''}<span class="o">${v.orientation === 'portrait' ? '9:16' : '16:9'} · ${esc(v.language)}${v.duration ? ' · ' + Math.round(v.duration) + 's' : ''}</span></button>
     <div class="bd"><b>${esc(v.variety)}</b><span>${esc(v.farmer_name || 'Farmer details not added')}${v.farmer_village ? ', ' + esc(v.farmer_village) : ''}</span>
-    <small>${esc(v.mdo_name)} · ${esc([v.district, v.state].filter(Boolean).join(', '))}</small><small>${fmtD(v.recorded_at)}${v.processing !== 'done' ? ' · converting…' : ''}</small></div></article>`).join('')
+    <small>${esc(v.mdo_name)} · ${esc([v.district, v.state].filter(Boolean).join(', '))}</small>${scoreBadge(v) ? `<small class="aq-row">${scoreBadge(v)} ${v.auto_qc_status === 'review' ? 'Manual review' : 'QC approved'}${v.video_type ? ' · ' + esc(NSLQC.DEFAULTS.types[v.video_type]?.label || v.video_type) : ''}</small>` : ''}<small>${fmtD(v.recorded_at)}${v.processing !== 'done' ? ' · converting…' : ''}</small></div></article>`).join('')
     : '<div class="empty">No videos match these filters.</div>';
   $('#sel-count').textContent = SEL.size ? `${SEL.size} selected` : 'Select all';
   $('#sel-all').checked = VIDS.length > 0 && VIDS.every((v) => SEL.has(v.id));
@@ -4219,8 +4764,64 @@ function openVideo(i) {
     ['MDO', `${v.mdo_name} (${v.mdo_id})`], ['Location', [v.district, v.state].filter(Boolean).join(', ')], ['Jacket', `${v.language} · ${v.orientation === 'portrait' ? '9:16 portrait' : '16:9 landscape'}`],
     ['Length', v.duration ? `${v.duration}s + 3s outro` : ''], ['Recorded', fmtD(v.recorded_at)], ['Uploaded', fmtD(v.uploaded_at)], ['Archive path', v.path]];
   $('#vm-meta').innerHTML = rows.filter((r) => r[1]).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('');
+  renderAutoQc(v);
   $('#vm-prev').disabled = i === 0; $('#vm-next').disabled = i >= VIDS.length - 1;
 }
+// Phone QC results + the admin's content relevance rating
+function renderAutoQc(v) {
+  const box = $('#vm-auto'), qc = v.auto_qc;
+  if (!qc) { box.innerHTML = '<p class="muted small">No automatic quality check (recorded with an older app version).</p>'; return; }
+  const sc = vScore(v), P = qc.params || {};
+  const rows = NSLQC.PARAMS.map(([k, lbl]) => {
+    const p = k === 'content' ? (v.content_score != null ? { state: 'assessed', score: v.content_score } : { state: 'pending' }) : (P[k] || {});
+    const val = p.state === 'assessed' ? `<b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? ' <small>est.</small>' : ''}` : p.state === 'na' ? '<small>N/A</small>' : p.state === 'pending' ? '<small>Rate below</small>' : '<small>Not measured</small>';
+    return `<li><span>${esc(lbl)}</span>${val}</li>`;
+  }).join('');
+  const issues = [...(qc.critical || []).map((c) => ({ severity: 'critical', msg: c.msg })), ...(qc.issues || []).filter((i) => i.severity !== 'critical')]
+    .map((i) => `<li class="sev-${esc(i.severity)}"><b>${esc(i.severity)}</b> ${esc(i.msg)}</li>`).join('');
+  const t = qc.tech || {};
+  box.innerHTML = `<div class="aq-head"><span class="aq ${NSLQC.colour(sc)}">★ ${sc != null ? sc.toFixed(2) : '—'} / 5</span>
+      <b>${esc(v.qc_class || qc.cls || '')}</b><span class="muted small">${v.auto_qc_status === 'review' ? 'Phone: manual review' : 'Phone: QC approved'}${v.content_score == null ? ' · provisional until content is rated' : ''}</span></div>
+    <div class="aq-content"><span>Content relevance</span>${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="cs ${v.content_score === n ? 'on' : ''}" data-cs="${n}" aria-pressed="${v.content_score === n}">${n}</button>`).join('')}
+      <small class="muted">Does it talk about NSL seed, crop results and the farmer's experience?</small></div>
+    <details><summary>Parameter scores and issues</summary><ul class="aq-params">${rows}</ul>
+      ${issues ? `<ul class="aq-issues">${issues}</ul>` : '<p class="muted small">No issues found by the phone.</p>'}
+      <p class="muted small">${[t.width && `${t.width}×${t.height}`, t.fps && `${t.fps} fps`, t.duration != null && `${t.duration}s`, t.output].filter(Boolean).map(esc).join(' · ')} · checked on the MDO's phone${qc.params?.framing?.estimated ? '; framing is an estimate' : ''}</p></details>`;
+}
+$('#vm-auto').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cs]'); if (!b) return; const v = VIDS[cur]; if (!v) return;
+  const n = Number(b.dataset.cs), val = v.content_score === n ? null : n;
+  try {
+    const r = await api('/api/admin/videos/' + encodeURIComponent(v.id) + '/content', { method: 'PATCH', json: { content_score: val } });
+    Object.assign(v, { content_score: r.content_score, final_qc_score: r.final_qc_score, qc_class: r.qc_class ?? v.qc_class });
+    renderAutoQc(v); renderGallery(); toast(val == null ? 'Content rating cleared' : `Content relevance ${val}/5 · final score ${r.final_qc_score != null ? r.final_qc_score.toFixed(2) : '—'}`);
+  } catch (err) { toast(err.message, 5000); }
+});
+
+// ---------- QC settings ----------
+const TH_LABELS = {
+  minDuration: 'Minimum length (seconds)', speechMinFrac: 'Required speech: minimum share of voiced audio (0–1)', voiceGoodDb: 'Voice level for full score (dB)', voicePoorDb: 'Voice level that scores low (dB)',
+  snrGood: 'Voice above background for full score (dB)', snrPoor: 'Voice above background that scores low (dB)', sharpGood: 'Sharpness for full score', sharpPoor: 'Sharpness that scores low',
+  sharpSevere: 'Severe blur below', darkLuma: 'Too dark below (0–255)', brightLuma: 'Too bright above (0–255)', shakePx: 'Shake jitter (pixels)', shakeBadFrac: 'Shaky share that scores low (0–1)',
+};
+let QCS = null;
+async function loadQcSettings() {
+  QCS = await api('/api/admin/qc-settings'); const c = QCS.qc, f = $('#qcf');
+  $('#qcf-w').innerHTML = NSLQC.PARAMS.map(([k, l]) => `<label>${esc(l)}<input type="number" min="0" max="100" step="1" name="weights.${k}" value="${c.weights[k]}"></label>`).join('');
+  $('#qcf-th').innerHTML = Object.entries(TH_LABELS).map(([k, l]) => `<label>${esc(l)}<input type="number" step="any" name="th.${k}" value="${c.th[k]}"></label>`).join('');
+  for (const el of f.querySelectorAll('input[name]')) { const [g, k] = el.name.split('.'); if (c[g] && c[g][k] != null) el.value = c[g][k]; }
+  wSum(); $('#qcf-err').textContent = '';
+}
+function wSum() { const t = [...$$('#qcf-w input')].reduce((a, i) => a + (Number(i.value) || 0), 0); $('#qcf-wsum').textContent = `Total ${t}% ${t === 100 ? '' : '— weights are rescaled automatically, but 100 is easiest to read'}`; }
+$('#qcf').addEventListener('input', (e) => { if (e.target.name?.startsWith('weights.')) wSum(); });
+$('#qcf').addEventListener('submit', async (e) => {
+  e.preventDefault(); const out = { weights: {}, classes: {}, phone: {}, th: { ...QCS.qc.th } };
+  for (const el of $('#qcf').querySelectorAll('input[name]')) { const [g, k] = el.name.split('.'); out[g][k] = Number(el.value); }
+  if (!(out.phone.approveAt >= out.phone.reviewAt)) { $('#qcf-err').textContent = 'The download score must be at least the manual-review score.'; return; }
+  try { await api('/api/admin/qc-settings', { method: 'PUT', json: out }); toast('QC settings saved'); loadQcSettings(); } catch (err) { $('#qcf-err').textContent = err.message; }
+});
+$('#qcf-reset').addEventListener('click', async () => { try { await api('/api/admin/qc-settings', { method: 'PUT', json: { reset: true, weights: NSLQC.DEFAULTS.weights } }); toast('Defaults restored'); loadQcSettings(); } catch (err) { toast(err.message); } });
+
 function closeModals() { $$('.modal').forEach((m) => (m.hidden = true)); $('#vm-video').pause(); }
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
 $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
