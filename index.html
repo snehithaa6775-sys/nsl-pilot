@@ -184,6 +184,8 @@ input:focus,select:focus,button:focus-visible{outline:3px solid #F6B7BB;outline-
 #res-rerec{margin-top:10px}
 .vt-hint{margin:6px 0 0;font-weight:500}.up-grid .vt-hint{display:block;font-weight:400;opacity:.85}
 .linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700;cursor:pointer;min-height:0}
+/* My videos: on narrow phones the status badges go on their own line under the details */
+@media (max-width:520px){.qi{flex-wrap:wrap}.qi div{flex:1 1 calc(100% - 120px);min-width:0}.qi .st,.qi .dl{margin-left:108px}.qi .st+.st,.qi .st+.dl{margin-left:0}}
 
 </style>
 <style id="css-admin" media="not all">
@@ -914,9 +916,9 @@ const Local = (() => {
 
   // group similar reasons ("Wind noise detected between 00:02–00:07." → "Wind noise")
   const reasonKey = (t) => { const s = String(t).toLowerCase();
-    return /speech|voice.*(missing|quiet)|inaudible|no sound/.test(s) ? 'Voice not clear / missing' : /wind/.test(s) ? 'Wind noise' : /noise/.test(s) ? 'Background noise'
+    return /speech|voice|inaudible|no sound/.test(s) ? 'Voice not clear / missing' : /wind/.test(s) ? 'Wind noise' : /noise/.test(s) ? 'Background noise'
       : /blur|focus|sharp/.test(s) ? 'Blurred video' : /shake|stability/.test(s) ? 'Camera shake' : /dark|underexposed|bright|light/.test(s) ? 'Poor lighting'
-      : /corrupt|cannot be played|black/.test(s) ? 'Damaged / black video' : /subject|frame|visible|crop/.test(s) ? 'Subject not in frame' : /short/.test(s) ? 'Too short' : 'Other'; };
+      : /corrupt|cannot be played|black/.test(s) ? 'Damaged / black video' : /subject|frame|visible|crop/.test(s) ? 'Subject not in frame' : /short/.test(s) ? 'Too short' : /technical|resolution|frame rate|webm|fps/.test(s) ? 'Technical (resolution / format)' : 'Other'; };
   async function allRejects() { return ok(await sb.from('qc_rejects').select('*').order('recorded_at', { ascending: false }).limit(20000)) || []; }
   async function isAdmin() { const { data } = await sb.auth.getSession(); return !!data?.session; }
 
@@ -1022,7 +1024,7 @@ const Local = (() => {
       for (const r of rows) {
         const b = by[r.mdo_id] ||= { mdo_id: r.mdo_id, mdo_name: r.mdo_name, district: r.district, state: r.state, n: 0, last: null, reasons: {} };
         b.n++; if (!b.last || r.recorded_at > b.last) b.last = r.recorded_at;
-        for (const x of r.reasons || []) { const k = reasonKey(x); b.reasons[k] = (b.reasons[k] || 0) + 1; reasons[k] = (reasons[k] || 0) + 1; }
+        for (const k of new Set((r.reasons || []).map(reasonKey))) { b.reasons[k] = (b.reasons[k] || 0) + 1; reasons[k] = (reasons[k] || 0) + 1; } // each reason once per attempt
       }
       const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ k, n }));
       return { total: rows.length, byMdo: Object.values(by).map((b) => ({ ...b, reasons: top(b.reasons).slice(0, 3) })).sort((a, b) => b.n - a.n), byReason: top(reasons).slice(0, 10) };
@@ -6302,7 +6304,7 @@ const S = Object.assign({
   vtype: 'farmer', tickerOn: false, farmer: { name: '', village: '', taluka: '', district: '', state: '', phone: '' },
   facing: 'environment',
 }, LS.get('nsl.setup', {}), { token: LS.get('nsl.token'), mdo: LS.get('nsl.mdo'), boot: LS.get('nsl.boot') });
-const saveSetup = () => LS.set('nsl.setup', { state: S.state, crop: S.crop, productId: S.productId, varietyId: S.varietyId, orientation: S.orientation, language: S.language, vtype: S.vtype, tickerOn: S.tickerOn, farmer: S.farmer, facing: S.facing });
+const saveSetup = () => LS.set('nsl.setup', { state: S.state, crop: S.crop, productId: S.productId, varietyId: S.varietyId, orientation: S.orientation, language: S.language, prefLang: S.prefLang, vtype: S.vtype, tickerOn: S.tickerOn, farmer: S.farmer, facing: S.facing });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function show(id) { document.querySelectorAll('.scr').forEach((s) => (s.hidden = s.id !== 'scr-' + id)); window.scrollTo(0, 0); }
@@ -6372,7 +6374,14 @@ function offlineState(have, need, busy) {
   const el = $('#offline-state'); if (!el) return;
   const ok = have >= need;
   el.className = 'offline-state ' + (ok ? 'ok' : busy ? 'busy' : 'warn');
-  if (ok) { el.textContent = '✓ Ready for offline — brand files saved on this phone'; return; }
+  if (ok) {
+    // the app itself must also be saved on the phone (service worker), or it cannot reopen without signal
+    const sw = location.protocol === 'https:' ? ('serviceWorker' in navigator ? (navigator.serviceWorker.controller ? 'ok' : 'pending') : 'none') : 'ok';
+    if (sw === 'pending') { el.className = 'offline-state warn'; el.textContent = 'Brand files saved. Close the app and open it once more with internet to finish offline setup.'; return; }
+    el.textContent = sw === 'none' ? '✓ Brand files saved. This browser cannot reopen the app without internet: open it from the home screen icon (iPhone: Safari).'
+      : '✓ Ready for offline — app and brand files saved on this phone';
+    return;
+  }
   if (busy) { el.textContent = `Saving brand files for offline… ${have}/${need} — keep the app open`; return; }
   const miss = lastMissing.length ? lastMissing : offlineUrls().filter((u) => !S.saved.has(u)).map((u) => ({ u, err: '' }));
   const names = miss.slice(0, 3).map((m) => assetLabel(m.u) + (m.err ? ` (${m.err})` : '')).join(', ') + (miss.length > 3 ? ` +${miss.length - 3} more` : '');
@@ -6438,6 +6447,7 @@ function renderSetup() {
   document.querySelectorAll('.or-opt').forEach((b2) => b2.setAttribute('aria-checked', b2.dataset.o === S.orientation));
   // languages: only those with a jacket uploaded for this orientation
   const up = (l) => !!b.jackets[l]?.[S.orientation], has = (l) => !!jacketSrc(l, S.orientation);
+  if (S.prefLang && has(S.prefLang)) S.language = S.prefLang; // the MDO's own choice comes back once its jacket is available
   if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...b.languages].find((l) => l && has(l)) || null;
   $('#sel-lang').innerHTML = b.languages.map((l) => `<option value="${esc(l)}" ${has(l) ? '' : 'disabled'}>${esc(l)}${has(l) ? '' : up(l) ? ' — not saved on this phone (needs internet)' : ' — jacket not uploaded yet'}</option>`).join('');
   if (S.language) $('#sel-lang').value = S.language;
@@ -6473,7 +6483,7 @@ $('#sel-vtype').addEventListener('change', (e) => { S.vtype = e.target.value; sa
 $('#up-vtype').addEventListener('change', (e) => { S.vtype = e.target.value; saveSetup(); $('#sel-vtype').value = S.vtype; vtypeHint(); });
 $('#sel-variety').addEventListener('change', (e) => { S.varietyId = e.target.value ? Number(e.target.value) : null; saveSetup(); });
 document.querySelectorAll('.or-opt').forEach((b) => b.addEventListener('click', () => { S.orientation = b.dataset.o; renderSetup(); }));
-$('#sel-lang').addEventListener('change', (e) => { S.language = e.target.value; renderSetup(); });
+$('#sel-lang').addEventListener('change', (e) => { S.language = S.prefLang = e.target.value; renderSetup(); });
 $('#tk-on').addEventListener('change', (e) => { S.tickerOn = e.target.checked; $('#tk-fields').hidden = !S.tickerOn; saveSetup(); updatePreview(); });
 let tkT;
 $('#tk-fields').addEventListener('input', (e) => { if (e.target.dataset.k) { S.farmer[e.target.dataset.k] = e.target.value; saveSetup(); clearTimeout(tkT); tkT = setTimeout(updatePreview, 400); } });
@@ -6719,7 +6729,7 @@ function renderUpPanel() {
   $('#up-go').disabled = !S.language;
 }
 async function upChanged() { saveSetup(); renderSetup(); renderUpPanel(); try { await buildLayers(); } catch (e) { toast(e.message); } }
-$('#up-lang').addEventListener('change', (e) => { S.language = e.target.value; upChanged(); });
+$('#up-lang').addEventListener('change', (e) => { S.language = S.prefLang = e.target.value; upChanged(); });
 $('#up-crop').addEventListener('change', (e) => { S.crop = e.target.value; S.productId = null; upChanged(); });
 $('#up-packs').addEventListener('click', (e) => { const c = e.target.closest('[data-pid]'); if (!c) return; S.productId = c.dataset.pid === 'none' ? 'none' : Number(c.dataset.pid); upChanged(); });
 $('#up-tk').addEventListener('change', (e) => { S.tickerOn = e.target.checked; $('#tk-on').checked = S.tickerOn; $('#tk-fields').hidden = !S.tickerOn; upChanged(); });
@@ -6817,8 +6827,10 @@ function failDamaged() {
   if (E.rec) { E.rec.onstop = null; try { E.rec.state !== 'inactive' && E.rec.stop(); } catch {} }
   const qc = E.qa?.finish({ duration: 0, width: upVideo.videoWidth, height: upVideo.videoHeight, decodeError: true }) || null; E.qa = null;
   E.wake?.release?.().catch(() => {}); E.wake = null; cancelAnimationFrame(E.raf);
-  const meta = { id: 'damaged', source: 'upload', recorded_at: new Date().toISOString(), variety: 'video', qc, qc_status: 'rerecord' };
+  const meta = { id: 'damaged', source: 'upload', recorded_at: new Date().toISOString(), variety: 'video', qc, qc_status: 'rerecord',
+    video_type: S.vtype, state: S.state, crop: S.crop, language: S.language, duration: 0 };
   resetCamUi(); showResult({ id: 'damaged', meta, blob: new Blob([], { type: 'video/mp4' }) });
+  logReject(meta);
 }
 function endUpload() {
   if (E.phase !== 'upload' || !E.rec || E.fast) return;
@@ -6881,7 +6893,7 @@ function renderQcCard(qc) {
   const head = qc.score == null ? 'Quality could not be measured' : `${qc.score.toFixed(1)} / 5`;
   const rows = NSLQC.PARAMS.filter(([k]) => k !== 'content').map(([k, lbl]) => {
     const p = qc.params[k] || {};
-    const val = p.state === 'assessed' ? `<b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? '<small>est.</small>' : ''}` : p.state === 'na' ? '<small>N/A</small>' : '<small>Not measured</small>';
+    const val = p.state === 'assessed' ? `<span><b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? ' <small>est.</small>' : ''}</span>` : p.state === 'na' ? '<small>N/A</small>' : '<small>Not measured</small>';
     return `<li><span>${esc(lbl)}</span>${val}</li>`;
   }).join('');
   const t = qc.tech || {};
@@ -6968,6 +6980,7 @@ $('#q-clean').addEventListener('click', async () => {
 $('#q-logout').addEventListener('click', logout);
 function netBanner() { $('#net').hidden = navigator.onLine; }
 addEventListener('online', () => { netBanner(); sync(); loadBoot().then(() => !$('#scr-setup').hidden && renderSetup()).catch(() => {}); });
+navigator.serviceWorker?.addEventListener?.('controllerchange', () => { if (S.boot) checkOffline(); });
 addEventListener('offline', () => { netBanner(); if (S.boot && !$('#scr-setup').hidden) { renderSetup(); checkOffline(); } });
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync());
 setInterval(() => { sync(); if (navigator.onLine && S.boot && S.token && S.saved.size < offlineUrls().length) warmAssets(); }, 60000);
@@ -7182,7 +7195,7 @@ function renderAutoQc(v) {
   const sc = vScore(v), P = qc.params || {};
   const rows = NSLQC.PARAMS.map(([k, lbl]) => {
     const p = k === 'content' ? (v.content_score != null ? { state: 'assessed', score: v.content_score } : { state: 'pending' }) : (P[k] || {});
-    const val = p.state === 'assessed' ? `<b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? ' <small>est.</small>' : ''}` : p.state === 'na' ? '<small>N/A</small>' : p.state === 'pending' ? '<small>Rate below</small>' : '<small>Not measured</small>';
+    const val = p.state === 'assessed' ? `<span><b class="qc-${NSLQC.colour(p.score)}">${p.score.toFixed(1)}</b>${p.estimated ? ' <small>est.</small>' : ''}</span>` : p.state === 'na' ? '<small>N/A</small>' : p.state === 'pending' ? '<small>Rate below</small>' : '<small>Not measured</small>';
     return `<li><span>${esc(lbl)}</span>${val}</li>`;
   }).join('');
   const issues = [...(qc.critical || []).map((c) => ({ severity: 'critical', msg: c.msg })), ...(qc.issues || []).filter((i) => i.severity !== 'critical')]
