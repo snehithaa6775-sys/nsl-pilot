@@ -6361,6 +6361,7 @@ async function warmAssets() {
     const r = await Q.assets.sync(urls, (h, n) => offlineState(h, n, true));
     S.saved = await Q.assets.savedSet(urls); lastMissing = r.missing;
     offlineState(r.have, r.need, false);
+    if (!$('#scr-setup').hidden) renderSetup();
     if (navigator.onLine && r.have === r.need) Q.assets.prune(allBootUrls()).catch(() => {});
   })().finally(() => { warming = null; });
   return warming;
@@ -6379,8 +6380,18 @@ function offlineState(have, need, busy) {
     + (navigator.onLine ? '<button type="button" class="linkbtn" id="offline-retry">Try again</button>' : 'Connect to internet and keep the app open.');
 }
 document.addEventListener('click', (e) => { if (e.target.id === 'offline-retry') { lastMissing = []; warmAssets(); } });
-async function checkOffline() { const urls = offlineUrls(); S.saved = await Q.assets.savedSet(urls); offlineState(S.saved.size, urls.length, false); }
+async function checkOffline() {
+  const urls = offlineUrls(); S.saved = await Q.assets.savedSet(urls); offlineState(S.saved.size, urls.length, false);
+  if (!$('#scr-setup').hidden) renderSetup(); // choices depend on what is saved on the phone
+}
 const L = (u) => Q.assets.local(u); // local copy of a brand file when saved
+// The Hindi jacket is built into the app, so there is always a jacket to record with, even on a phone that never finished downloading
+const builtinJacket = (o) => window.NSL_ASSETS?.[o === 'landscape' ? 'jacketL' : 'jacketP'] || null;
+function jacketSrc(l, o) {
+  const u = S.boot?.jackets?.[l]?.[o];
+  if (u && avail(u)) return u;
+  return l === 'Hindi' ? builtinJacket(o) : null;
+}
 function hydrateImgs(root) { root.querySelectorAll('img[data-asset]').forEach(async (i) => { const u = i.dataset.asset; i.removeAttribute('data-asset'); i.src = await L(u); }); }
 function logout() { S.token = null; LS.del('nsl.token'); LS.del('nsl.mdo'); Q.kvSet('token', null); show('login'); }
 
@@ -6426,7 +6437,7 @@ function renderSetup() {
   // orientation
   document.querySelectorAll('.or-opt').forEach((b2) => b2.setAttribute('aria-checked', b2.dataset.o === S.orientation));
   // languages: only those with a jacket uploaded for this orientation
-  const up = (l) => !!b.jackets[l]?.[S.orientation], has = (l) => up(l) && avail(b.jackets[l][S.orientation]);
+  const up = (l) => !!b.jackets[l]?.[S.orientation], has = (l) => !!jacketSrc(l, S.orientation);
   if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...b.languages].find((l) => l && has(l)) || null;
   $('#sel-lang').innerHTML = b.languages.map((l) => `<option value="${esc(l)}" ${has(l) ? '' : 'disabled'}>${esc(l)}${has(l) ? '' : up(l) ? ' — not saved on this phone (needs internet)' : ' — jacket not uploaded yet'}</option>`).join('');
   if (S.language) $('#sel-lang').value = S.language;
@@ -6443,7 +6454,7 @@ async function updatePreview() {
   const prod = b.products.find((p) => p.id === S.productId);
   const big = document.createElement('canvas');
   try {
-    const comp = await NSLComposer.build(big, { orientation: S.orientation, jacket: await L(b.jackets[S.language][S.orientation]), packet: prod?.packshot && avail(prod.packshot) ? await L(prod.packshot) : null, tickerText: tickerText() });
+    const comp = await NSLComposer.build(big, { orientation: S.orientation, jacket: await L(jacketSrc(S.language, S.orientation)), packet: prod?.packshot && avail(prod.packshot) ? await L(prod.packshot) : null, tickerText: tickerText() });
     if (seq !== pvSeq) return;
     const bg = document.createElement('canvas'); bg.width = 64; bg.height = 64; const g = bg.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#6f8f5a'); gr.addColorStop(0.6, '#c9b37a'); gr.addColorStop(1, '#8aa36b'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -6491,11 +6502,11 @@ const tickerText = () => (S.tickerOn ? NSLComposer.tickerTextOf(S.farmer) : '');
 async function buildLayers() {
   let prod = S.boot.products.find((p) => p.id === S.productId);
   if (prod?.packshot && !avail(prod.packshot)) { toast('This packet image is not saved on the phone — recording without the packet.', 4000); prod = null; }
-  const jk = S.boot.jackets[S.language]?.[S.orientation];
-  if (!avail(jk)) throw new Error(`The ${S.language} jacket is not saved on this phone. Choose another language, or connect to internet once.`);
+  const jk = jacketSrc(S.language, S.orientation);
+  if (!jk) throw new Error(`The ${S.language} jacket is not saved on this phone. Choose another language, or connect to internet once.`);
   const ou = avail(S.boot.outros?.[S.orientation]) ? S.boot.outros?.[S.orientation] : null;
   const lg = avail(S.boot.logo) ? S.boot.logo : null;
-  E.comp = await NSLComposer.build(cv, { orientation: S.orientation, jacket: await L(S.boot.jackets[S.language][S.orientation]), packet: prod?.packshot ? await L(prod.packshot) : null,
+  E.comp = await NSLComposer.build(cv, { orientation: S.orientation, jacket: await L(jk), packet: prod?.packshot ? await L(prod.packshot) : null,
     logo: lg ? await L(lg) : null, tickerText: tickerText(), outro: ou ? await L(ou) : ou });
   E.W = E.comp.W; E.H = E.comp.H;
   drawGuide();
@@ -6675,7 +6686,7 @@ $('#file-vid').addEventListener('change', async (e) => {
   const vw = upVideo.videoWidth, vh = upVideo.videoHeight, dur = upVideo.duration;
   if (!vw || !vh) { $('#setup-err').textContent = 'This file has no picture. Choose a video.'; return; }
   // match the video's shape; prefer a language that has a jacket in that shape
-  const want = vw >= vh ? 'landscape' : 'portrait', has = (l, o) => !!S.boot.jackets[l]?.[o];
+  const want = vw >= vh ? 'landscape' : 'portrait', has = (l, o) => !!jacketSrc(l, o);
   let note = '';
   if (S.boot.languages.some((l) => has(l, want))) { S.orientation = want; if (!has(S.language, want)) S.language = null; }
   else note = `No brand jacket exists yet for ${want} videos, so a ${S.orientation} jacket is used and the picture is cropped. `;
@@ -6692,7 +6703,7 @@ $('#file-vid').addEventListener('change', async (e) => {
 });
 // Choices for the uploaded video, shown over its preview: jacket language, crop, packet, farmer strip
 function renderUpPanel() {
-  const b = S.boot, has = (l) => !!b.jackets[l]?.[S.orientation] && avail(b.jackets[l][S.orientation]);
+  const b = S.boot, has = (l) => !!jacketSrc(l, S.orientation);
   const langs = b.languages.filter(has);
   if (!has(S.language)) S.language = [b.stateLanguage[S.state], 'Hindi', ...langs].find((l) => l && has(l)) || null;
   $('#up-lang').innerHTML = langs.length ? langs.map((l) => `<option ${l === S.language ? 'selected' : ''}>${esc(l)}</option>`).join('') : '<option value="">No jacket uploaded</option>';
